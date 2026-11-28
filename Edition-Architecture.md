@@ -4,17 +4,25 @@ Edition 整體架構
 
 > Source baseline / 原始碼基準: [Edition 0.3.1 — `240ad48`](https://github.com/kannagi0303/MPC-VR-Edition/commit/240ad482f538b2ccaf4917d70d17c11f99c58f89).
 
-## 2.1 Design goals / 設計目標
+## 2.1 Extending the existing renderer / 延伸既有渲染器
 
 Edition extends MPC Video Renderer with DLSS, optional depth estimation, video enhancement and additional frame scheduling. It keeps the DirectShow renderer interface and the D3D11 playback foundation. The main difference is that the renderer can prepare and retain information for several frames instead of treating every operation as an independent picture-processing task.
+
+My original goal was to add MFG to the renderer I already used. DLSS SR was a further research direction because it belongs to the same technology stack. I wanted to explore whether estimated depth and motion could make these technologies useful for video, while keeping the original renderer's capabilities.
 
 The design gives priority to original pictures and their timing. Optional work should not delay a picture unnecessarily, and prepared resources should be reused only when they belong to the correct frame and processing domain. Intentional repeat detection, timeline cancellation and playback errors are separate cases; original-frame priority is not a promise that no frame can ever be lost.
 
 Edition 在 MPC Video Renderer 基礎上加入 DLSS、選用深度估計、影片強化及額外畫格排程。它保留 DirectShow 渲染器介面與 D3D11 播放基礎。主要差異在於渲染器可以準備並保留多個畫格的資訊，而不是將所有處理視為彼此獨立的單張影像運算。
 
+我最初的目標，是在原本就使用的渲染器中加入 MFG。由於 DLSS SR 屬於相同的技術棧，因此成為進一步的研究方向。我想探索估計得到的深度與運動資訊，是否能讓這些技術有效應用於影片，同時保留原版渲染器的能力。
+
 設計上優先維護原始畫格與其時序。選用運算不應造成不必要的呈現延遲，已準備的資源也只應在其對應正確畫格與處理領域時共用。主動重複幀辨識、時間軸取消與播放錯誤則屬不同情況；原始畫格優先並不等於任何情況下都絕不丟幀。
 
 ## 2.2 Layers / 技術分層
+
+The architecture separates three kinds of work: understanding the source picture, processing or generating pictures, and presenting them at the correct time. These tasks have different inputs, costs and lifetimes. Separating them makes it possible to reuse analysis and prepare work in advance without requiring every feature to run on every displayed frame.
+
+架構將工作分為三類：分析來源影像、處理或生成影像，以及在正確時間呈現畫格。這些工作的輸入、運算成本及生命週期並不相同。將其分開，可以共用分析結果並提前準備工作，而不必要求所有功能都對每個顯示畫格執行。
 
 ```mermaid
 flowchart TD
@@ -51,25 +59,38 @@ The solid arrows show the main video path or the start of optional preparation. 
 
 Edition uses a hybrid graphics architecture. The source and display side remain based on D3D11. The MFG runtime accepts D3D12 command lists and resources for color, depth, motion and generated outputs. The purpose of the hybrid path is to integrate DLSS frame generation without replacing the entire renderer or its player-facing interface.
 
+`Session.cpp` creates the D3D12 device on the adapter used by the D3D11 device. It opens shared input and presentation fences on both API sides. D3D11 signals that the input is ready, and the D3D12 queue waits for that signal before reading it. The reverse direction also needs synchronization before resources can be reused.
+
 Edition 採用混合圖形架構。來源及顯示端仍以 D3D11 為基礎。MFG Runtime 使用 D3D12 Command List 與資源，傳入色彩、深度、運動及生成畫格輸出。混合路徑的目的，是在不取代整個渲染器及其播放器介面的情況下整合 DLSS 補幀。
+
+`Session.cpp` 在 D3D11 裝置使用的同一個顯示卡 Adapter 上建立 D3D12 裝置，並在兩個 API 端開啟共用的輸入及呈現 Fence。D3D11 發出輸入就緒訊號，D3D12 Queue 等待該訊號後才讀取資源。反向傳遞也需要同步，才能安全地再次使用資源。
 
 ```mermaid
 flowchart LR
     A[D3D11 video processing] --> B[Resource interop and synchronization]
-    B --> C[D3D12 MFG runtime]
+    B -->|Input fence| C[D3D12 MFG runtime]
     C --> D[Generated outputs]
-    D --> E[D3D11 composition and presentation]
+    D -->|Output ready| E[D3D11 composition and presentation]
+    E -.->|Presentation fence| B
 ```
 
 The diagram is an API-boundary view, not a statement that every texture transfer is zero-copy. Resource sharing, copying, transitions and lifetime rules must be checked separately for each path.
 
+Keeping D3D11 at the playback boundaries preserves access to the existing video processor and presentation paths. The trade-off is that the hybrid route requires shared resources, synchronization and additional resource management. A newer API alone does not guarantee better playback performance.
+
 此圖從 API 邊界描述架構，並不代表所有 Texture 傳遞都不需複製。資源共用、複製、狀態轉換及生命週期規則須依各路徑分別檢查。
 
-## 2.4 Analysis is separate from output / 分析與輸出分離
+在播放管線的兩端保留 D3D11，可以沿用既有的 Video Processor 與呈現路徑。代價是混合路徑需要共用資源、同步機制及額外的資源管理。較新的 API 本身並不保證更好的播放效能。
+
+## 2.4 Shared analysis and frame identity / 共用分析與畫格識別
+
+Depth, motion and color information have different purposes. On supported paths, SR and MFG can use depth estimated from an original frame. Color analysis can also be prepared before the picture is processed. Reusing a valid result avoids repeating the same work, but each consumer still needs the correct format and frame association.
 
 A picture prepared for model analysis is not necessarily the picture that should be presented. Depth and color analysis use source data so that results can be associated with the original frame. On an eligible early-original route, a native-size RGB conversion can be retained and reused for later processing. `PrepareEarlyOriginal()` records its sample, texture slice, PTS, epoch, rectangle and format key.
 
 A matching timestamp alone is not sufficient after seeking or a format change. Early resource reuse checks the playback generation and source domain; GPU completion and ownership must also be valid. This prevents old textures or results from being treated as current data merely because timestamps match.
+
+深度、運動及色彩資訊各有不同用途。在支援的路徑中，SR 與 MFG 可以使用從原始畫格估計的深度，色彩分析也可以在影像處理之前提前準備。共用有效的結果可以避免重複運算，但各個使用端仍需要正確的格式與畫格對應關係。
 
 模型分析所用影像不一定就是最後要呈現的影像。深度與色彩分析使用來源資料，以便將結果與原始畫格對應。在符合條件的 Early Original 路徑中，原生尺寸 RGB 轉換結果可保留供後續處理使用。`PrepareEarlyOriginal()` 記錄其樣本、Texture Slice、PTS、Epoch、矩形及格式識別鍵。
 
@@ -119,6 +140,16 @@ Edition 支援兩種啟動策略：Play first 與 Wait for Extended。前者允�
 
 取消機制與 Epoch 檢查用於防止不相容播放切換後的過期工作繼續執行。選用深度估計預設停用；研究資源不可用時，SR/MFG 可使用中性深度。選用功能執行失敗不能被誤認為成功輸出，因此渲染器保留回退路徑。
 
+## 2.8 Architecture trade-offs / 架構取捨
+
+Edition is not a single fixed chain of models. The renderer chooses a compatible route for the current video, settings and playback state. For example, MFG can be bypassed when the source rate meets the display rate, while completed-frame buffering can still be useful for other processing. DLSS SR and RTX VSR remain separate scaling options, with different requirements.
+
+The architecture therefore distinguishes an available feature from an eligible route, a prepared resource from a ready resource, and an original picture from a generated picture. This distinction is important for both playback quality and performance. The following chapters explain these decisions in the actual processing pipeline, then examine each technology separately.
+
+Edition 並不是一條固定的模型串接管線。渲染器會根據目前影片、設定及播放狀態選擇相容路徑。例如，片源幀率達到顯示刷新率時，可以略過 MFG，但完成畫格緩衝仍可能有助於其他處理。DLSS SR 與 RTX VSR 仍是各自獨立的縮放選項，具有不同的適用條件。
+
+因此，架構需要區分功能可用與路徑適用、資源已準備與資源已就緒，以及原始畫格與生成畫格。這些區別對播放品質及效能都很重要。後續章節會在實際處理管線中說明這些決策，再分別研究各項技術。
+
 ## Source code / 原始碼
 
 | Source / 原始碼 | Main area / 主要內容 |
@@ -128,6 +159,9 @@ Edition 支援兩種啟動策略：Play first 與 Wait for Extended。前者允�
 | [DX11DepthPrefetch.cpp](https://github.com/kannagi0303/MPC-VR-Edition/blob/240ad482f538b2ccaf4917d70d17c11f99c58f89/Source/Edition/DX11DepthPrefetch.cpp#L162-L215) | Early-original domain and eligibility / 提前處理領域與條件 |
 | [DX11DepthPrefetch.cpp: PrepareEarlyOriginal](https://github.com/kannagi0303/MPC-VR-Edition/blob/240ad482f538b2ccaf4917d70d17c11f99c58f89/Source/Edition/DX11DepthPrefetch.cpp#L317-L453) | Source identity and resource reuse / 來源識別與資源共用 |
 | [DX11VideoProcessorCompletedFrames.cpp](https://github.com/kannagi0303/MPC-VR-Edition/blob/240ad482f538b2ccaf4917d70d17c11f99c58f89/Source/DX11VideoProcessorCompletedFrames.cpp) | Completed buffer and presentation / 完成緩衝與呈現 |
+| [Mfg/Session.cpp](https://github.com/kannagi0303/MPC-VR-Edition/blob/240ad482f538b2ccaf4917d70d17c11f99c58f89/Source/Mfg/Session.cpp#L286-L323) | Same-adapter interop and shared fences / 同一顯示卡的互通與共用 Fence |
+| [Mfg/Session.cpp: input synchronization](https://github.com/kannagi0303/MPC-VR-Edition/blob/240ad482f538b2ccaf4917d70d17c11f99c58f89/Source/Mfg/Session.cpp#L531-L545) | D3D11 to D3D12 input synchronization / D3D11 至 D3D12 的輸入同步 |
+| [DX11SuperResolution.cpp](https://github.com/kannagi0303/MPC-VR-Edition/blob/240ad482f538b2ccaf4917d70d17c11f99c58f89/Source/Edition/DX11SuperResolution.cpp#L54-L120) | Source depth and SR preparation / 來源深度與 SR 準備 |
 | [Mfg/Runtime.h](https://github.com/kannagi0303/MPC-VR-Edition/blob/240ad482f538b2ccaf4917d70d17c11f99c58f89/Source/Mfg/Runtime.h) | D3D12 runtime interface / D3D12 Runtime 介面 |
 | [Mfg/PresentationThread.cpp](https://github.com/kannagi0303/MPC-VR-Edition/blob/240ad482f538b2ccaf4917d70d17c11f99c58f89/Source/Mfg/PresentationThread.cpp) | Deadline-driven thread / 期限驅動執行緒 |
 | [PlaybackCancellation.h](https://github.com/kannagi0303/MPC-VR-Edition/blob/240ad482f538b2ccaf4917d70d17c11f99c58f89/Source/Edition/PlaybackCancellation.h) | Cancellation / 取消機制 |
@@ -138,4 +172,6 @@ Edition 支援兩種啟動策略：Play first 與 Wait for Extended。前者允�
 - [NVIDIA DLSS SDK](https://github.com/NVIDIA/DLSS)
 - [Edition README](https://github.com/kannagi0303/MPC-VR-Edition/blob/240ad482f538b2ccaf4917d70d17c11f99c58f89/.github/README.md)
 
-Next / 下一章: [03. Video Processing Pipeline](Video-Processing-Pipeline)
+---
+
+Previous / 上一章: [01. MPC Video Renderer Architecture](MPC-Video-Renderer-Architecture) · [Home / 首頁](Home) · Next / 下一章: [03. Video Processing Pipeline](Video-Processing-Pipeline)

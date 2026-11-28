@@ -8,7 +8,11 @@
 
 Edition does not have a single processing order for every video. `PrepareEditionRender()` prepares geometry, projection and the render target. `RenderEditionVideo()` selects native-size MFG or the regular processing route according to feature settings, source format, output format and current playback state. An optional processing stage may be bypassed if its conditions are not met.
 
+My goal is to extend the playback experience, not to change the way I use the player. The order of processing is therefore a design choice, not a fixed rule. I prefer to keep the original playback behavior and select the most suitable processing route within the available computing budget.
+
 Edition 並非對所有影片使用同一套處理順序。`PrepareEditionRender()` 準備幾何、投影與渲染目標；`RenderEditionVideo()` 依功能設定、來源格式、輸出格式與目前播放狀態，選擇原生尺寸 MFG 或一般處理路徑。不符合條件的選用處理階段可能被略過。
+
+我的目標是在既有播放體驗上加入強化，而不是改變平時使用播放器的方式。因此，處理順序是一項設計選擇，而非固定規則。我希望保留原本的播放行為，並在可用的運算預算內選擇合適的處理路徑。
 
 ```mermaid
 flowchart TD
@@ -61,7 +65,11 @@ flowchart TD
 
 The analysis picture may be smaller than the video. The current optional Depth Pro 2-S resource uses a 352 × 192 W4 configuration, while the SVDLUT model interface uses a 256 × 256 input. Neither number describes the final picture resolution.
 
+I do not require every analysis to run at the source resolution. The useful resolution depends on what the analysis needs to measure. My priority is that the analysis should not interfere with normal viewing.
+
 分析影像可以小於原影片。目前選用的 Depth Pro 2-S 資源使用 352 × 192 W4 設定；SVDLUT 模型介面使用 256 × 256 輸入。這些數字皆不是最終影片的畫面解析度。
+
+我不要求所有分析都在來源解析度執行。適合的解析度取決於分析需要量測的資訊。我的優先考量，是分析不應妨礙正常觀看。
 
 ## 3.4 Video enhancement / 影片強化
 
@@ -82,13 +90,33 @@ flowchart LR
 
 This is the logical composition inside the supported enhancement shader, not a list of separate full-resolution GPU passes. Individual controls can be bypassed. The original-frame SR path can apply supported source tone work before SR, while other routes can place enhancement later. Do not assume that all enhancement work is always executed before MFG.
 
+My preference is to apply color enhancement to the original pictures before frame generation whenever the route supports it. The generated pictures can then inherit the color appearance of their source pictures. This avoids repeating the same color work on every generated picture. In my judgment, the visual difference between the two orders is small enough that the lower workload is more valuable in ordinary viewing. This is a design expectation, not a claim of pixel-identical output.
+
 這是支援的強化 Shader 內部邏輯組合，而非多次獨立全解析度 GPU Pass。個別控制可以略過。原始畫格 SR 路徑可以在 SR 前套用支援的來源影調處理，而其他路徑則可能在較後階段進行強化。不能假設所有強化工作都固定在 MFG 前執行。
+
+我傾向在路徑支援時，先對原始畫格進行色彩強化，再執行補幀。生成畫格便能繼承來源畫格的色彩表現，不必對每個生成畫格重複執行相同的色彩運算。依我的判斷，兩種順序的視覺差異很小，因此日常觀看時，較低的運算量更有價值。這是設計預期，而非宣稱輸出像素完全一致。
+
+Let $C$ denote a color transform, $G$ a frame generation operation, and $I_0,I_1$ two original pictures. The two orders can be expressed as follows.
+
+令 $C$ 代表色彩轉換、$G$ 代表畫格生成運算，$I_0,I_1$ 代表兩個原始畫格。兩種順序可表示如下。
+
+$$
+G(C(I_0),C(I_1)) \quad \text{vs.} \quad C(G(I_0,I_1))
+$$
+
+These operations need not commute. Nonlinear color transforms, changing tone parameters, motion estimation, and neural inference may produce different results. For an illustrative fixed-cost full-picture color pass at the same resolution, applying it only to originals reduces the number of executions from approximately the output frame rate $f_o$ to the source frame rate $f_s$. At 30 fps to 60 fps, that is half as many executions of that pass, not half of the total GPU workload. Analysis, resource preparation, and fallback routes may still require additional work.
+
+這兩種運算不一定具有交換性。非線性色彩轉換、變動的影調參數、運動估計及神經網路推論可能使結果不同。以同一解析度、固定成本的全畫面色彩 Pass 為概念範例，只對原始畫格套用時，執行次數約由輸出幀率 $f_o$ 降為來源幀率 $f_s$。30 fps 補至 60 fps 時，該 Pass 的執行次數約減半，而非整體 GPU 運算量減半。分析、資源準備及回退路徑仍可能需要額外工作。
 
 ## 3.5 Upscale first or MFG first / 先放大或先補幀
 
 The two processing orders trade spatial resolution against the number of pictures that need upscaling. In an upscale-first route, original pictures can be reconstructed at a larger size before frame generation. In an MFG-first route, interpolation can run at native picture dimensions when the route supports it, followed by scaling of the original and generated pictures.
 
+My reason for keeping both orders is mainly computational cost. When computing resources are sufficient, I prefer super resolution first: the frame generator can use a reconstructed picture with more spatial samples. When the available GPU budget is limited, native-size generation can be a more practical option. More samples do not guarantee a better generated picture, because reconstruction artifacts and motion errors can also affect the result.
+
 兩種處理順序在空間解析度與需要放大的影像數量之間形成取捨。先放大路徑可在生成中間畫格之前重建較大尺寸的原始影像；先補幀路徑在符合條件時，可於原生影像尺寸執行插幀，再放大原始與生成影像。
+
+我保留兩種順序的主要原因是運算量。當運算資源足夠時，我偏好先進行超解析度：畫格生成器可以使用具有更多空間取樣點的重建影像。當 GPU 預算有限時，原生尺寸補幀可能是更實際的選擇。更多取樣點並不保證生成畫格更好，因為重建瑕疵與運動誤差也可能影響結果。
 
 ```mermaid
 flowchart LR
@@ -135,9 +163,49 @@ Prepared data should be reused only in the matching source domain. For example, 
 
 The project also avoids a redundant full-picture copy in one restricted completed-color route: `TryAdoptCompletedColorOutput()` exchanges two private texture wrappers only when the full descriptors and ownership conditions match, and no published or fenced surface is involved. This is an example of removing work while preserving the processing result, not a general zero-copy guarantee.
 
+I consider an analysis result an investment. If a useful result has already been calculated, I want other compatible features to benefit from it rather than pay the full cost of a separate analysis. Depth is a good example: the estimate prepared for DLSS can also support depth-aware color processing. This does not mean the extra effect is free; it still needs its own sampling or shading work. The goal is to avoid another expensive inference when the existing result is valid.
+
+`PrepareSourceTone()` requests depth from the ungraded original on eligible paths and can poll the existing producer. The producer deduplicates requests by PTS within its valid timeline and source domain. Early color input is also checked against the actual source texture and timestamp before reuse. A mismatched speculative result must not influence the final picture merely because it is already available.
+
 已準備的資料只應在相符的來源領域中共用。例如原始畫格 SR 路徑可以共用提前準備的 RGB 輸入，但 MFG 後 SR 具有不同輸入影像及歷史資訊。僅為減少 GPU 運算而共用不相容 Texture，可能改變畫面內容或時序行為。
 
 專案也在特定完成畫格色彩路徑中避免一次多餘的全畫面複製：`TryAdoptCompletedColorOutput()` 只在兩個私有 Texture Wrapper 的完整描述與所有權條件均相符、且不涉及已發布或受 Fence 保護表面時交換兩者。這是保留處理結果並減少運算的實例，而不是全面零複製的保證。
+
+我將分析結果視為一項運算投資。如果已經算出有用的資訊，我希望其他相容的功能也能利用它，而不是再次支付獨立分析的完整成本。深度資訊就是一個例子：為 DLSS 準備的估計結果，也可輔助深度感知色彩處理。這並非表示額外效果完全沒有成本；仍需要取樣或 Shader 運算。目標是在既有結果有效時，避免再執行一次昂貴的推論。
+
+`PrepareSourceTone()` 在符合條件的路徑中，以未調色的原始畫格請求深度，並可查詢既有生產端的完成結果。生產端在有效時間軸及來源領域內依 PTS 避免重複請求。提前取得的色彩輸入，也需核對實際來源 Texture 與時間戳後才可共用。推測性結果若不相符，不能只因已經算好就影響最終影像。
+
+## 3.8 Playback experience as a constraint / 以播放體驗為設計限制
+
+I want enhancements to remain part of normal video playback. When I open a video for a short preview, switch to another video, or close the player, I should not have to wait unnecessarily just because an optional model is loading or processing. A feature that improves the picture but makes normal player operations less convenient has a real cost to the viewing experience.
+
+Edition therefore provides a Play first mode, which is the default, and a Wait for Extended mode. In Play first, the renderer can present a picture before supported extended features become ready. In Wait for Extended, supported enabled features are prepared during startup; MFG still needs a suitable pair of original pictures before it can generate intermediate frames.
+
+我希望強化功能仍然是日常影片播放的一部分。當我開啟影片進行短時間預覽、更換影片或關閉播放器時，不應只是因為選用模型正在載入或運算，就必須承受不必要的等待。即使某個功能能改善影像，若讓正常播放器操作變得不方便，也會對觀看體驗造成實際成本。
+
+因此，Edition 提供預設的 Play first 模式，以及 Wait for Extended 模式。在 Play first 中，渲染器可以先呈現影像，再於支援的擴充功能就緒後啟用；Wait for Extended 則在啟動時準備已啟用且受支援的功能。MFG 仍需要一對適合的原始畫格，才能生成中間畫格。
+
+```mermaid
+flowchart TD
+    A[Open video] --> B{Startup policy}
+    B -->|Play first| C[Present available picture]
+    C --> D[Prepare optional features]
+    B -->|Wait for Extended| E[Prepare supported features at startup]
+    D --> F[Enable when eligible and ready]
+    E --> F
+    F --> G[Normal playback]
+    G --> H[Switch video or stop]
+    H --> I[Cancel delivery and invalidate old timeline]
+    I --> J[Release or safely retire resources]
+```
+
+Cancellation is a separate part of the processing pipeline. `CancelEditionDelivery()` signals cancellation before the delivery or renderer lock is acquired at the relevant call sites. A new segment invalidates old timeline data. On terminal stop, the renderer uses fast shutdown paths for optional work where supported. For example, `Session::FastShutdown()` can retire unfinished MFG resources rather than destroy resources still in GPU use. It retains a conservative wait if safe background retirement cannot be established.
+
+The goal is responsive startup and exit, not a guaranteed zero-millisecond shutdown. Actual latency still depends on the driver, outstanding GPU work, and the player. Playback timing, resource ownership, and safe cancellation are engineering constraints, not optional quality settings.
+
+取消機制是處理管線中獨立的一部分。`CancelEditionDelivery()` 在相關呼叫位置，先於資料交付或渲染器鎖定發出取消訊號。新片段會使舊時間軸資料失效。終止播放時，渲染器在支援的情況下對選用工作採用快速退出路徑。例如 `Session::FastShutdown()` 可將尚未完成的 MFG 資源延後安全回收，而不是直接銷毀仍由 GPU 使用的資源。如果無法確保背景回收安全，則仍採用保守等待。
+
+目標是讓啟動及退出保持靈敏，而不是保證零毫秒退出。實際延遲仍受驅動程式、未完成的 GPU 工作及播放器影響。播放時序、資源所有權與安全取消都是工程限制，而不是可任意犧牲的畫質設定。
 
 ## Source code / 原始碼
 
@@ -148,5 +216,10 @@ The project also avoids a redundant full-picture copy in one restricted complete
 - [SvdLutModel.h](https://github.com/kannagi0303/MPC-VR-Edition/blob/240ad482f538b2ccaf4917d70d17c11f99c58f89/Source/DLSS/SvdLutModel.h) — model input dimensions / 模型輸入尺寸。
 - [DX11DepthPrefetch.cpp](https://github.com/kannagi0303/MPC-VR-Edition/blob/240ad482f538b2ccaf4917d70d17c11f99c58f89/Source/Edition/DX11DepthPrefetch.cpp#L317-L453) — reusable early input / 提前輸入共用。
 - [Model resources](https://github.com/kannagi0303/MPC-VR-Edition/blob/240ad482f538b2ccaf4917d70d17c11f99c58f89/models/README.md) — depth model configuration / 深度模型設定。
+- [DX11AdaptiveTone.cpp](https://github.com/kannagi0303/MPC-VR-Edition/blob/240ad482f538b2ccaf4917d70d17c11f99c58f89/Source/Edition/DX11AdaptiveTone.cpp#L255-L320) — source color eligibility, depth reuse and source identity / 來源色彩條件、深度共用與來源識別。
+- [VideoRendererLifecycle.cpp](https://github.com/kannagi0303/MPC-VR-Edition/blob/240ad482f538b2ccaf4917d70d17c11f99c58f89/Source/Edition/VideoRendererLifecycle.cpp#L25-L85) — cancellation and segment invalidation / 取消與片段失效。
+- [DX11Lifecycle.cpp](https://github.com/kannagi0303/MPC-VR-Edition/blob/240ad482f538b2ccaf4917d70d17c11f99c58f89/Source/Edition/DX11Lifecycle.cpp#L159-L212) — terminal device shutdown and flush / 裝置終止及清除。
+- [Mfg/Session.cpp](https://github.com/kannagi0303/MPC-VR-Edition/blob/240ad482f538b2ccaf4917d70d17c11f99c58f89/Source/Mfg/Session.cpp#L780-L800) — safe MFG retirement / MFG 安全回收。
+- [Project README](https://github.com/kannagi0303/MPC-VR-Edition/blob/240ad482f538b2ccaf4917d70d17c11f99c58f89/.github/README.md) — startup policies and processing order / 啟動模式與處理順序。
 
 Next / 下一章: [04. Frame Timing and Presentation](Frame-Timing-and-Presentation)

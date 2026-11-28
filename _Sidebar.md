@@ -2,6 +2,7 @@
 
 ### Foundations / 基礎架構
 
+- [00. Why MPC Video Renderer?](Why-MPC-Video-Renderer)
 - [01. MPC Video Renderer Architecture](MPC-Video-Renderer-Architecture)
 - [02. Edition Architecture](Edition-Architecture)
 - [03. Video Processing Pipeline](Video-Processing-Pipeline)
