@@ -4,6 +4,10 @@
 
 > Source baseline / 原始碼基準: [Edition 0.3.1 — `240ad48`](https://github.com/kannagi0303/MPC-VR-Edition/commit/240ad482f538b2ccaf4917d70d17c11f99c58f89).
 
+Color enhancement aims at preferred viewing appearance, alongside the renderer’s existing color reproduction. Research on perception motivates each adjustment; practical implementation turns it into independent, controllable and affordable operations.
+
+色彩強化在渲染器既有色彩再現之外，著重偏好的觀看外觀。視覺感知研究提供各項調整的方向，工程實作則將其轉化為獨立、可控制且成本合理的運算。
+
 ## 12.1 From accurate reproduction to preferred reproduction / 從準確再現到偏好再現
 
 Color reproduction does not always have the same objective. Colorimetric reproduction aims to reproduce specified colors accurately within the capabilities of a display. Preferred color reproduction instead considers how observers prefer an image to appear. An image may be preferred even when its colors differ from the reference. These are different evaluation objectives, not different definitions of physical accuracy. Psychophysical studies of preferred color reproduction explicitly distinguish the two [2].
@@ -14,11 +18,11 @@ I think of this part of Edition in much the same way as picture processing in a 
 
 我對 Edition 這部分的想法，類似 Sony BRAVIA XR 等電視產品的畫質處理，或者不同品牌耳機的調音。目的不一定是毫無改變地重現輸入，而是讓觀看體驗更加討喜。我希望每項調整都有理由與視覺感知研究作為參考，而非只是調整色彩，直到畫面看起來更鮮豔。
 
-Sony describes its XR picture processing as using human perception and scene analysis to improve picture appearance [1]. This is a commercial example of perception-oriented processing. It does not establish that Edition uses the same algorithms, nor does it prove that every television picture mode intentionally changes color accuracy. Reference-oriented and preference-oriented modes can coexist.
+Sony describes its XR picture processing as using human perception and scene analysis to improve picture appearance [1]. The example illustrates a shared design objective: preference-oriented processing can coexist with reference-oriented reproduction. Edition has its own implementation.
 
 Headphone research provides a useful analogy: controlled listening tests have measured preferences for different frequency responses, and later studies have identified groups of listeners with different preferred profiles [3, 4]. Preference can be investigated systematically without assuming that all listeners want the same sound. The analogy concerns the design objective, not a shared mechanism between hearing and vision.
 
-Sony 將 XR 畫質處理描述為利用人類感知及場景分析來改善影像表現 [1]。這是以感知為導向的商業產品實例，並不表示 Edition 使用相同演算法，也不證明所有電視畫質模式都刻意改變色彩準確度。以參考再現為目標的模式與以偏好為目標的模式可以並存。
+Sony 將 XR 畫質處理描述為利用人類感知及場景分析來改善影像表現 [1]。此實例說明共通的設計目標：偏好導向處理可以與參考再現並存。Edition 採用自身的實作。
 
 耳機研究則提供了另一個有用的類比：受控制的聆聽實驗曾測量不同頻率響應的偏好，後續研究也辨識出具有不同調音偏好的聆聽者群體 [3, 4]。偏好可以用有系統的方法研究，而不必假定所有人都希望聽到相同的聲音。這個類比著重於設計目標，而不是認為聽覺和視覺具有相同機制。
 

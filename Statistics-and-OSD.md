@@ -4,6 +4,10 @@
 
 > Source baseline / 原始碼基準: [Edition 0.3.1 — `240ad48`](https://github.com/kannagi0303/MPC-VR-Edition/commit/240ad482f538b2ccaf4917d70d17c11f99c58f89).
 
+Make the processing state understandable without making its display part of the scheduler. Distinguish measured events, planned cadence, resource availability and visual smoothing.
+
+讓處理狀態容易理解，而不讓統計顯示介入排程。區分實測事件、計畫節奏、資源可用性及視覺平滑。
+
 ## 25.1 Observability without changing playback / 不改變播放的可觀測性
 
 Edition exposes two different views of the processing system. The compact statistics panel shows measured playback and resource information, plus effective settings and status. The optional corner notice describes active features and the planned MFG cadence. Debug diagnostics and depth/optical-flow overlays provide more detailed inspection. The original MPC-VR statistics remain selectable.
@@ -59,6 +63,12 @@ flowchart TD
     G --> I
 ```
 
+![Video, depth, LUT and SR Input represent different resource states along media time.](./assets/statistics-resource-timeline.png)
+
+*Video, depth, LUT and SR Input represent different resource states along media time.*
+
+*Video、Depth、LUT 與 SR Input 分別代表媒體時間軸上的不同資源狀態。*
+
 ## 25.4 Stable visual bands, truthful measurements / 穩定視覺色帶與真實量測
 
 The user observed that rapidly moving edges and internal boundaries in Depth/LUT tracks were visually uncomfortable even during stable playback. EVS04 tried a bounded one-source-frame frontier hold; EVS05 replaced it with smoothing of both ends of retained runs and video horizons. This is deliberately a display-only change. It does not increase cache availability, move PTS or influence scheduling.
@@ -80,9 +90,9 @@ $$
 | Dark gray `#26313B` | Uncovered, empty or unknown / 未涵蓋、空白或未知 |
 | White cut marker / 白色切鏡標記 | Known scene boundary / 已知場景界線 |
 
-The filtered extent is an approximate visualization and may lag or lead actual availability. It is not an admission input.
+The filtered extent is for display only and may lag or lead actual availability; admission uses the actual resource state.
 
-濾波後範圍是近似視覺化，可能落後或超前實際可用性，不是准入輸入。
+濾波後範圍僅供顯示，可能落後或超前實際可用性；准入仍使用實際資源狀態。
 
 ## 25.5 Feature notice and planned FPS / 功能提示與計畫幀率
 

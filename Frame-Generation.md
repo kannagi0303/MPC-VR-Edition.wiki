@@ -4,6 +4,10 @@
 
 > Source baseline / 原始碼基準: [Edition 0.3.1 — `240ad48`](https://github.com/kannagi0303/MPC-VR-Edition/commit/240ad482f538b2ccaf4917d70d17c11f99c58f89).
 
+DLSS MFG is adapted from game graphics to decoded video. The integration supplies video-derived motion and optional estimated depth, then schedules the generated phases around original pictures.
+
+將遊戲圖形的 DLSS MFG 適配至已解碼影片。整合影片推估運動與選用估計深度，再圍繞原幀安排生成畫格的呈現時序。
+
 ## 5.1 Why DLSS MFG? / 為什麼選擇 DLSS MFG？
 
 Before starting Edition, I tried SmoothVideo Project (SVP). I consider it a good project. However, its desktop version later became a paid product, and the configurations I tried placed a considerable load on my system. I wanted a different balance between the viewing experience and the cost of real-time processing.
@@ -61,21 +65,27 @@ flowchart LR
     G --> C[Intermediate pictures]
 ```
 
+![An intermediate image uses the two source pictures as temporal anchors.](./assets/frame-generation-anchors.png)
+
+*An intermediate image uses the two source pictures as temporal anchors.*
+
+*中間畫格以兩張來源畫面作為時間錨點。*
+
 ## 5.4 Why provide depth? / 為什麼補上深度資訊？
 
 My initial goal was MFG itself. When I saw that the NVIDIA interface accepts depth, I wanted to investigate how to supply that input rather than use only part of the available information. A decoded video does not contain the exact depth buffer available to a game engine, so depth estimation is an experimental way to approximate that information.
 
-In my own viewing tests, estimated depth generally helped make the result more stable. This is a subjective observation, not a measured improvement across all video content. Incorrect depth can also introduce incorrect boundaries or temporal changes. The neutral depth fallback remains useful, and depth is not required to enable MFG.
+In my own viewing tests, estimated depth generally helped make the result more stable. This viewing observation guided the integration. Incorrect depth can also introduce incorrect boundaries or temporal changes. The neutral depth fallback remains useful, and depth is not required to enable MFG.
 
 我最初的目標只有 MFG。當我發現 NVIDIA 的介面可以接收深度資訊時，我希望研究如何補上這項輸入，而不是只利用其中一部分可用資訊。已解碼影片並沒有遊戲引擎可提供的精確深度緩衝，因此深度估計是一種實驗性的近似方式。
 
-在我自己的觀看測試中，估計深度在大多數情況下有助於提高結果的穩定性。這是主觀觀察，而非涵蓋所有影片內容的量化改善。錯誤的深度也可能帶來錯誤邊界或時序變動。中性深度回退仍然具有用途，MFG 不必啟用深度估計才能運作。
+在我自己的觀看測試中，估計深度在大多數情況下有助於提高結果的穩定性。這項觀看觀察引導了整合方向。錯誤的深度也可能帶來錯誤邊界或時序變動。中性深度回退仍然具有用途，MFG 不必啟用深度估計才能運作。
 
-Depth also became a reusable analysis result. Once the renderer had obtained it for reconstruction, I wanted to investigate whether the same information could support perceptual image enhancement. This led to depth-aware enhancement, discussed separately in the color science part of the wiki. The additional use of an existing result does not imply that every consumer has zero processing cost.
+Depth also became a reusable analysis result. Once the renderer had obtained it for reconstruction, I wanted to investigate whether the same information could support perceptual image enhancement. This led to depth-aware enhancement, discussed separately in the color science part of the wiki. Additional consumers reuse the inference result but still perform their own processing.
 
 The current optional Depth Pro 2 resources are restricted to the permitted research uses described in the model agreement. Estimation is disabled by default. See the [model resource documentation](https://github.com/kannagi0303/MPC-VR-Edition/blob/240ad482f538b2ccaf4917d70d17c11f99c58f89/models/README.md) for the model and licensing details.
 
-深度後來也成為可重複利用的分析結果。當渲染器已經為影像重建取得深度資訊，我希望進一步研究同一份資訊能否支援感知導向的影像強化。這延伸出深度感知強化，將在色彩科學部分獨立討論。利用既有結果並不代表各個使用端完全沒有額外處理成本。
+深度後來也成為可重複利用的分析結果。當渲染器已經為影像重建取得深度資訊，我希望進一步研究同一份資訊能否支援感知導向的影像強化。這延伸出深度感知強化，將在色彩科學部分獨立討論。其他使用端可共用推論結果，但仍須執行各自的處理。
 
 現行選用的 Depth Pro 2 資源受到模型協議所規範的研究用途限制，深度估計預設關閉。模型與授權細節請參閱[模型資源文件](https://github.com/kannagi0303/MPC-VR-Edition/blob/240ad482f538b2ccaf4917d70d17c11f99c58f89/models/README.md)。
 

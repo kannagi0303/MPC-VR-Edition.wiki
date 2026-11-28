@@ -4,6 +4,10 @@
 
 > Source baseline / 原始碼基準: [Edition 0.3.1 — `240ad48`](https://github.com/kannagi0303/MPC-VR-Edition/commit/240ad482f538b2ccaf4917d70d17c11f99c58f89).
 
+Prepare model graphs as deployable resources, then execute them with a shared native DirectML layer. This keeps model preparation separate from playback and reduces the runtime dependency stack.
+
+先將模型圖準備成可部署資源，再由共用原生 DirectML 層執行。如此分離模型準備與播放，並精簡執行階段依賴。
+
 ## 11.1 Why a common inference interface? / 為什麼選擇統一的推論接口？
 
 DirectML is a low-level machine learning API built on Direct3D 12. It describes tensor operations and their connections through a common Windows interface. This allows an application to use compatible GPU hardware without implementing each neural network operator separately for every GPU vendor.
@@ -105,11 +109,11 @@ The common execution layer does not mean the two models use a single graph, queu
 
 The depth worker creates its D3D12 device on the adapter used by the D3D11 renderer. It opens shared capture textures and uses a shared fence to ensure that the source image is ready before the D3D12 queue reads it. Packing, model inference and depth normalization run on the GPU. The resulting depth texture is accessible to the D3D11 consumers. Small validity and timing results are read back for scheduling and diagnostics.
 
-SVDLUT follows a different route. Its worker uploads a compact model input and reads the model parameters back after dispatch. These parameters are packed for the D3D11 color-processing stage. Therefore, native DirectML does not imply zero-copy processing or the complete absence of CPU work. The shared interface simplifies the inference implementation while allowing different data paths for different tasks.
+SVDLUT follows a different route. Its worker uploads a compact model input and reads the model parameters back after dispatch. These parameters are packed for the D3D11 color-processing stage. The parameter readback and packing are deliberate CPU-visible steps. The shared interface simplifies the inference implementation while allowing different data paths for different tasks.
 
 深度工作執行緒在 D3D11 渲染器使用的顯示卡上建立 D3D12 裝置，開啟共用擷取紋理，並透過共用 Fence 確保 D3D12 佇列讀取來源影像前資料已就緒。張量打包、模型推論與深度正規化在 GPU 上進行。產生的深度紋理可供 D3D11 使用端存取。少量有效性及計時結果會回讀，用於排程和診斷。
 
-SVDLUT 採取不同路徑。其工作執行緒上傳較小的模型輸入，並在派送完成後回讀模型參數，再將參數打包供 D3D11 色彩處理階段使用。因此，原生 DirectML 並不代表零拷貝處理或完全沒有 CPU 工作。共用接口簡化推論實作，同時允許不同任務採用不同的資料路徑。
+SVDLUT 採取不同路徑。其工作執行緒上傳較小的模型輸入，並在派送完成後回讀模型參數，再將參數打包供 D3D11 色彩處理階段使用。參數回讀及封裝是有意保留的 CPU 可見步驟。共用接口簡化推論實作，同時允許不同任務採用不同的資料路徑。
 
 For the W4 depth model, the runtime also binds two alternating state banks. A dispatch reads the past state and writes the next state into the other bank. On a reset, the input state is cleared. The inference sequence and state validity are described in [10. Temporal Depth Processing](Temporal-Depth-Processing).
 

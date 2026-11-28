@@ -4,6 +4,10 @@
 
 > Source baseline / 原始碼基準: [Edition 0.3.1 — `240ad48`](https://github.com/kannagi0303/MPC-VR-Edition/commit/240ad482f538b2ccaf4917d70d17c11f99c58f89).
 
+Skin color deserves an independent viewing preference control. The shared shader strengthens plausible skin-color regions while preserving variation in the source, rather than mapping every complexion to a single target.
+
+膚色值得擁有獨立的觀看偏好控制。共用 Shader 強化可能屬於膚色的色彩區域，保留來源差異，而非將所有膚色映射到單一目標。
+
 ## 17.1 Why skin deserves separate attention / 為什麼膚色值得獨立處理
 
 I often see skin tone treated as an important part of picture quality in television products from different brands. To me, this reflects the importance of skin color in visual psychology. As with Memory Color, the starting point is how people perceive an image, not merely how accurately a color value is reproduced.
@@ -100,6 +104,12 @@ The envelope suppresses nearly neutral, extreme and highly saturated colors. Gra
 
 包絡會抑制接近中性、極端明暗及高色度色彩的調整。如果前段調色已大幅改變色彩方向，一致性權重可以降低強化。這些是低成本風險控制，而非可靠區分膚色與其他物體的語意判斷。
 
+![Soft weighting avoids a hard transition at ordinary hue-family boundaries; additional tests constrain the final selection.](./assets/skin-soft-envelopes.png)
+
+*Soft weighting avoids a hard transition at ordinary hue-family boundaries; additional tests constrain the final selection.*
+
+*柔性加權避免一般色系邊界的突變；其他條件再約束最終選擇。*
+
 ## 17.5 Chroma enhancement without a fixed complexion / 不設定固定膚色的色度強化
 
 With both controls active, the shader adds skin, foliage and sky weights before applying the envelope, grade agreement and optional depth factor. Let $p_f,p_b$ be the two Memory Color weights, $E$ the shared envelope, $T$ the grade agreement and $d$ the depth factor. The resulting enhancement weight is:
@@ -120,11 +130,11 @@ The common gamut fit in section 16.6 scales the zero-luma residual to fit the RG
 
 ## 17.6 Depth, scheduling and cost / 深度、排程及成本
 
-The optional depth factor is shared with Memory Color (section 16.7). It can modulate the selection weight by up to ±12% at full depth confidence, before the final weight clamp. This is an engineering heuristic rather than a measured distance-dependent skin preference. A valid depth map is not required for Skin Tone.
+The optional depth factor is shared with Memory Color (section 16.7). It can modulate the selection weight by up to ±12% at full depth confidence, before the final weight clamp. This is an engineering heuristic rather than a measured distance-dependent skin preference. With the pinned host confidence of 0.50, the active modulation is at most ±6%; see [Depth-aware Enhancement](Depth-aware-Enhancement). A valid depth map is not required for Skin Tone.
 
 In the supported SDR fused route, the original RGB determines the color family, calibrated SVDLUT and Adaptive Tone provide the incoming grade, and the shared perceptual function performs skin and memory-color enhancement. Far dimming may follow when enabled and valid. Skin Tone can also operate without SVDLUT through the standalone shader route. There is no separate skin-estimation neural network or independent full-resolution skin pass in the fused route; arithmetic and optional depth sampling still have a cost.
 
-選用深度倍率與記憶色共用（第 16.7 節）。在完整深度信心值下，它可在最終權重截斷前將選擇權重調節最多 ±12%。這是工程啟發式，而非經測量的距離相關膚色偏好。膚色強化不需要有效深度圖才能運作。
+選用深度倍率與記憶色共用（第 16.7 節）。在完整深度信心值下，它可在最終權重截斷前將選擇權重調節最多 ±12%。這是工程啟發式，而非經測量的距離相關膚色偏好。固定基準的有效深度係數為 0.50，因此現行調節幅度最多 ±6%，詳見 [深度感知影像強化](Depth-aware-Enhancement)。膚色強化不需要有效深度圖才能運作。
 
 在支援的 SDR 融合路徑上，原始 RGB 決定色系，經校正的 SVDLUT 與自適應影調提供進入此階段的調色結果，共用感知函式則執行膚色及記憶色強化。啟用且有效時，後續還可能執行遠景暗化。膚色也可透過獨立 Shader 路徑在沒有 SVDLUT 時運作。融合路徑沒有額外的膚色估計神經網路或獨立完整解析度膚色繪製流程，但算術運算及選用深度取樣仍有成本。
 

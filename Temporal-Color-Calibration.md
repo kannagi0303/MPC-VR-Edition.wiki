@@ -4,6 +4,10 @@
 
 > Source baseline / 原始碼基準: [Edition 0.3.1 — `240ad48`](https://github.com/kannagi0303/MPC-VR-Edition/commit/240ad482f538b2ccaf4917d70d17c11f99c58f89). Historical experiments are distinguished from the production path / 歷史實驗與正式路徑分開描述。
 
+A useful still-image grade can flicker in video. Edition combines compatible neighboring transforms, limits unwanted luma change and controls excessive chroma displacement while preserving the original picture as the reference.
+
+有用的單張影像調色在影片中可能產生閃爍。Edition 整合相容的相鄰轉換、限制非預期類亮度變化及過大色度偏移，並保留來源畫面作為參考。
+
 ## 15.1 From an image proposal to a video transform / 從單張影像建議到影片轉換
 
 SVDLUT predicts a color transform from an individual image. Even a useful transform can become distracting when neighboring frames receive inconsistent adjustments. A change in the model's output is not necessarily a change in the photographed scene. The renderer must distinguish these two sources of variation while retaining genuine changes in illumination and color.
@@ -112,11 +116,17 @@ This constrains the packed coefficients to the convex hull of the contributing L
 
 這使封裝係數位於參與 LUT 的凸包內，但不保證所有可能的輸出色彩皆具單調性，也不保證場景切換一定正確辨識。時序估計缺失或不適用時，可依使用端有效性規則使用原始轉換或近期相容的同場景轉換。
 
+![Nearby, similar observations receive more weight; other checks limit the effect of isolated transforms.](./assets/temporal-lut-weights.png)
+
+*Nearby, similar observations receive more weight; other checks limit the effect of isolated transforms.*
+
+*時間接近且畫面相似的觀察取得較高權重；其他檢查再限制孤立轉換的影響。*
+
 ## 15.5 B2.1: from exposure compensation to code-luma participation / 從曝光補償到類亮度參與
 
-Early B2.1 used original-frame samples to estimate brightness shifts in shadow, middle and highlight zones. The development versions included robust exposure estimates, cross-zone limits and neutral-ramp checks. Playback observations showed improved brightness stability and generally stable buffering. However, gradients, title cards and tonal accuracy remained concerns. Reducing exposure error alone does not guarantee a correct or smooth transform.
+Early B2.1 used original-frame samples to estimate brightness shifts in shadow, middle and highlight zones. The development versions included robust exposure estimates, cross-zone limits and neutral-ramp checks. Playback observations showed improved brightness stability and generally stable buffering. However, gradients, title cards and tonal accuracy remained concerns. A useful tone correction also needs to preserve smooth gradients.
 
-早期 B2.1 使用原始畫格樣本估計暗部、中間調與亮部的亮度偏移。開發版本包含穩健曝光估計、跨區限制與中性漸層檢查。實際播放曾觀察到亮度穩定性改善且緩衝大致穩定，但漸層、字卡與影調準確性仍有疑慮。單純降低曝光誤差不代表轉換一定正確或平順。
+早期 B2.1 使用原始畫格樣本估計暗部、中間調與亮部的亮度偏移。開發版本包含穩健曝光估計、跨區限制與中性漸層檢查。實際播放曾觀察到亮度穩定性改善且緩衝大致穩定，但漸層、字卡與影調準確性仍有疑慮。有用的影調校正也必須保留漸層平順。
 
 The November 24 design replaced zonal multiplicative correction with one adaptive code-luma participation value, preserving B1 and its model parameters. It uses a SetLum/ClipColor-style construction, inspired by W3C's nonseparable blending mathematics, with Edition's own Rec.709 coefficients and limits. Code luma is not linear-light luminance or perceptual lightness.
 
@@ -173,6 +183,12 @@ The reference pipeline review on November 24 identified concrete issues: the sha
 A mathematical neutral ramp and a real title card answer different questions. Both are useful: the former can expose reversals or unexpectedly large steps; the latter can reveal route-specific errors, text halos and perceptual flicker. None of these tests alone proves that every video path is correct.
 
 數學中性漸層與真實字卡回答不同問題，兩者皆有價值：前者可揭露反轉或非預期大階差，後者可顯示特定路徑錯誤、文字暈邊與感知閃爍。任一測試皆無法獨自證明所有影片路徑正確。
+
+![Visible steps can expose a precision or transformation problem; filtering the symptom alone may hide the cause.](./assets/gradient-quantization.png)
+
+*Visible steps can expose a precision or transformation problem; filtering the symptom alone may hide the cause.*
+
+*可見階差可能揭露精度或轉換問題；單純濾除現象可能掩蓋成因。*
 
 ## 15.8 Production scheduling and composition / 正式排程與合成
 

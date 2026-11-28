@@ -4,6 +4,10 @@
 
 > Source baseline / 原始碼基準: [Edition 0.3.1 — `240ad48`](https://github.com/kannagi0303/MPC-VR-Edition/commit/240ad482f538b2ccaf4917d70d17c11f99c58f89).
 
+Use hardware optical flow to obtain motion evidence at a practical cost. MFG, SR and motion analysis have different input needs, so the renderer keeps their policies separate rather than forcing a single flow configuration.
+
+以硬體光流取得成本合理的運動證據。MFG、SR 與運動分析有不同的輸入需求，因此保留各自策略，而非強制共用一套光流設定。
+
 ## 6.1 Image-derived motion / 影像推估運動
 
 Optical flow estimates the displacement of image patterns between frames. A common explanatory assumption is brightness constancy: a moving point has a similar intensity at its new position. This is a general principle, not a description of the proprietary NVOFA implementation. Video motion differs from game-engine motion because objects, geometry and camera transformations are not available directly.
@@ -30,9 +34,9 @@ NVIDIA's [NVOFA Application Note](https://docs.nvidia.com/video-technologies/opt
 
 NVIDIA 的 [NVOFA Application Note](https://docs.nvidia.com/video-technologies/optical-flow-sdk/nvofa-application-note/index.html) 說明光流專用引擎獨立於圖形與 CUDA 核心運作。對同時使用 Shader 與神經網路推論的渲染器而言，這是一項具有吸引力的特性。不過，輸入 Texture 準備、向量網格展開、資源交換及同步仍會消耗 GPU 資源。硬體加速並不代表整個運算流程沒有成本。
 
-For illustration, a 3840×2160 image contains 8,294,400 pixels. At 60 fps it contains about 498 million pixel samples per second. This is a measure of the input scale, not an estimate of FLOPS or actual optical flow throughput. A 4×4 flow grid contains 518,400 vectors per 4K frame pair, one sixteenth of the number of pixel positions. Edition may use a different working resolution depending on the route.
+For illustration, a 3840×2160 image contains 8,294,400 pixels. At 60 fps it contains about 498 million pixel samples per second. This measures the input scale; throughput depends on the optical-flow hardware and implementation. A 4×4 flow grid contains 518,400 vectors per 4K frame pair, one sixteenth of the number of pixel positions. Edition may use a different working resolution depending on the route.
 
-以 3840×2160 為例，每張影像含 8,294,400 個像素，60 fps 約相當於每秒 4.98 億個像素樣本。這是輸入規模的示意，而非 FLOPS 或實際光流吞吐量的估計。4×4 光流網格在一組 4K 畫格中包含 518,400 個向量，為像素位置數量的十六分之一。Edition 的實際工作解析度依處理路徑而異。
+以 3840×2160 為例，每張影像含 8,294,400 個像素，60 fps 約相當於每秒 4.98 億個像素樣本。這反映輸入規模；實際吞吐量取決於光流硬體及實作。4×4 光流網格在一組 4K 畫格中包含 518,400 個向量，為像素位置數量的十六分之一。Edition 的實際工作解析度依處理路徑而異。
 
 ## 6.3 NVIDIA Optical Flow Accelerator / NVIDIA 光流加速器
 
@@ -52,6 +56,12 @@ flowchart TD
     F --> V[Pixel-unit motion texture]
     O -.-> R[Optional reverse flow and cost]
 ```
+
+![A motion field estimates displacement at grid positions; each consumer chooses its own refinement policy.](./assets/optical-flow-grid.png)
+
+*A motion field estimates displacement at grid positions; each consumer chooses its own refinement policy.*
+
+*運動場估計網格位置的位移；各使用端選擇自身的細化策略。*
 
 ## 6.4 MFG and SR use different motion policies / MFG 與 SR 的運動策略不同
 

@@ -4,6 +4,10 @@ Edition 整體架構
 
 > Source baseline / 原始碼基準: [Edition 0.3.1 — `240ad48`](https://github.com/kannagi0303/MPC-VR-Edition/commit/240ad482f538b2ccaf4917d70d17c11f99c58f89).
 
+Separate source analysis, picture processing and presentation. This lets different features reuse compatible information without making every model or every GPU operation part of the critical presentation path.
+
+分離來源分析、畫面處理與呈現，使各功能能共用相容資訊，而不必讓每個模型或 GPU 運算都進入關鍵呈現路徑。
+
 ## 2.1 Extending the existing renderer / 延伸既有渲染器
 
 Edition extends MPC Video Renderer with DLSS, optional depth estimation, video enhancement and additional frame scheduling. It keeps the DirectShow renderer interface and the D3D11 playback foundation. The main difference is that the renderer can prepare and retain information for several frames instead of treating every operation as an independent picture-processing task.
@@ -76,11 +80,11 @@ flowchart LR
 
 The diagram is an API-boundary view, not a statement that every texture transfer is zero-copy. Resource sharing, copying, transitions and lifetime rules must be checked separately for each path.
 
-Keeping D3D11 at the playback boundaries preserves access to the existing video processor and presentation paths. The trade-off is that the hybrid route requires shared resources, synchronization and additional resource management. A newer API alone does not guarantee better playback performance.
+Keeping D3D11 at the playback boundaries preserves access to the existing video processor and presentation paths. The trade-off is that the hybrid route requires shared resources, synchronization and additional resource management. The API boundary is chosen for the needs of each processing stage.
 
 此圖從 API 邊界描述架構，並不代表所有 Texture 傳遞都不需複製。資源共用、複製、狀態轉換及生命週期規則須依各路徑分別檢查。
 
-在播放管線的兩端保留 D3D11，可以沿用既有的 Video Processor 與呈現路徑。代價是混合路徑需要共用資源、同步機制及額外的資源管理。較新的 API 本身並不保證更好的播放效能。
+在播放管線的兩端保留 D3D11，可以沿用既有的 Video Processor 與呈現路徑。代價是混合路徑需要共用資源、同步機制及額外的資源管理。API 邊界依各處理階段的需求選擇。
 
 ## 2.4 Shared analysis and frame identity / 共用分析與畫格識別
 

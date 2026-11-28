@@ -1,5 +1,8 @@
 **[Home / 首頁](Home)**
 
+- [Architecture and Design Overview](Architecture-and-Design-Overview)
+- [Current Boundaries](Current-Boundaries)
+
 ### Foundations / 基礎架構
 
 - [00. Why MPC Video Renderer?](Why-MPC-Video-Renderer)

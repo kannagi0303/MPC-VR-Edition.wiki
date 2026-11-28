@@ -4,6 +4,10 @@
 
 > Source baseline / 原始碼基準: [Edition 0.3.1 — `240ad48`](https://github.com/kannagi0303/MPC-VR-Edition/commit/240ad482f538b2ccaf4917d70d17c11f99c58f89).
 
+Use video that has already arrived to prepare useful work ahead of its presentation deadline. Distinguish queued resources from the contiguous GPU-ready prefix, and correct producer stalls instead of simply enlarging the buffer.
+
+利用已抵達的影片資料在呈現期限前準備有用運算。區分已排入佇列的資源與連續 GPU 就緒區間，並修正生產端阻塞，而非只是擴大緩衝。
+
 ## 20.1 Video as a source of future information / 影片提供的未來資訊
 
 A game normally produces its next image in response to simulation and user input. A recorded video has already been produced. If the decoder and source can supply samples early, the renderer can process them before their presentation deadlines. This creates opportunities to prepare DLSS inputs, estimate depth, analyze color, and generate intermediate pictures without moving the display schedule. It also allows some algorithms to use observations from both sides of a target frame.
@@ -67,6 +71,12 @@ flowchart LR
     B --> R[Ready horizon ends here]
     E --> Q[Queued horizon ends here]
 ```
+
+![The queued horizon may extend beyond the first unfinished frame; the ready horizon stops there.](./assets/ready-vs-queued.png)
+
+*The queued horizon may extend beyond the first unfinished frame; the ready horizon stops there.*
+
+*排入佇列範圍可能超過第一張尚未完成畫格；就緒範圍則在該處停止。*
 
 ## 20.4 GPU memory and texture ownership / GPU 記憶體與材質所有權
 
@@ -137,11 +147,11 @@ Late generated phases may be retired at composition or presentation. The complet
 
 The meaningful test is sustained ready video under ordinary playback, single and repeated window changes, pause/resume, seek, startup, file switching, changing cadence and memory pressure. Compare ready and queued horizons, original and generated presentation counts, fence backlog, bank ownership, resource recreation, and time to recover. A paused zero water level or isolated variation is not itself a failure. A full queue is not proof of smooth presentation; the clock and actual presentation intervals matter.
 
-A local file may have substantial lead, but a live stream can only provide already delivered samples. Some configurations use the legacy presenter instead of the completed queue. Optional lookahead analysis must be skipped or fall back when data is unavailable. Historical short playback acceptance is not a guarantee of long-duration stability; this chapter records the architecture and development history, not new Windows/GPU playback measurements.
+A local file may have substantial lead, but a live stream can only provide already delivered samples. Some configurations use the legacy presenter instead of the completed queue. Optional lookahead analysis must be skipped or fall back when data is unavailable. The historical playback observations cover short tests; long-duration stability and route coverage remain separate acceptance tasks.
 
 有效的驗證應涵蓋一般播放、單次與連續視窗變動、暫停恢復、seek、啟動、換片、變動節奏及記憶體壓力。比較就緒與排入範圍、原幀與生成幀呈現數、fence 積壓、bank 所有權、資源重建及恢復時間。暫停時水位為零或單次波動本身不是失敗。滿佇列也不證明呈現流暢，仍需觀察時鐘及實際呈現間隔。
 
-本地檔案可能具備較多前瞻，但直播串流只能供應已交付的樣本。部分設定使用既有呈現路徑而非成品佇列。資料不可用時，選用前瞻分析必須略過或退化。歷史短期實播驗收不保證長時間穩定；本章記錄架構及開發歷程，並非新增 Windows/GPU 實播量測。
+本地檔案可能具備較多前瞻，但直播串流只能供應已交付的樣本。部分設定使用既有呈現路徑而非成品佇列。資料不可用時，選用前瞻分析必須略過或退化。歷史播放觀察涵蓋短期測試；長時間穩定性及各路徑的覆蓋仍為獨立驗收項目。
 
 ## Source code / 原始碼
 

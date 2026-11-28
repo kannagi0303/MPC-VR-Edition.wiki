@@ -1,5 +1,9 @@
 # 00. Why MPC Video Renderer? / 為什麼選擇 MPC Video Renderer？
 
+Start with a renderer that already works well. Edition focuses on adapting and combining existing technologies for everyday video playback, rather than replacing the player or pursuing a new algorithm for its own sake.
+
+從已能良好運作的渲染器出發。Edition 著重調整並整合既有技術，使其適合日常影片播放，而非替換播放器或為了創新而開發新演算法。
+
 ## 0.1 Background / 背景
 
 I started this project to try NVIDIA DLSS Frame Generation for video playback with the player and renderer I already use. I was interested in how these technologies could improve the viewing experience, not in building another media player from scratch.
@@ -111,9 +115,9 @@ flowchart TD
     H --> I[Display]
 ```
 
-This diagram groups technologies by their origin. It does not show a fixed processing order, and the extensions are not always active. The actual routes are described in later chapters.
+The diagram groups technologies by origin. Their conditional processing order is described in [Video Processing Pipeline](Video-Processing-Pipeline).
 
-此圖依技術來源分組，並非固定的處理順序，擴充功能也不一定會全部啟用。實際路徑將在後續章節說明。
+此圖依技術來源分組，條件式處理順序請參閱 [影片處理管線](Video-Processing-Pipeline)。
 
 ## 0.6 Trade-offs and design goals / 取捨與設計目標
 

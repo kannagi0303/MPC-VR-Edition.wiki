@@ -4,6 +4,10 @@
 
 > Source baseline / 原始碼基準: [Edition 0.3.1 — `240ad48`](https://github.com/kannagi0303/MPC-VR-Edition/commit/240ad482f538b2ccaf4917d70d17c11f99c58f89).
 
+Retain the original scaling and RTX VSR choices while adding temporal DLSS SR and DLAA. Their value depends on the video input, reconstruction quality, motion and the cost of the complete route.
+
+保留原版縮放與 RTX VSR 選擇，並加入時序 DLSS SR 與 DLAA。其價值取決於影片輸入、重建品質、運動資訊及整條路徑的成本。
+
 ## 8.1 Why retain RTX VSR and add DLSS SR? / 為什麼保留 RTX VSR 並加入 DLSS SR？
 
 RTX Video Super Resolution (VSR) was designed for video. NVIDIA describes a model that uses RTX Tensor Cores to upscale video and reduce compression artifacts. The upstream renderer already exposes this feature through a D3D11 video processor extension. DLSS SR also uses Tensor Cores; hardware acceleration alone is not a reason to assume that either method always has lower GPU cost.
@@ -60,6 +64,12 @@ $$
 Here $x$ is the unknown high-resolution region, $W_k$ describes its motion or alignment in frame $k$, $B$ represents blur, $D$ represents downsampling, and $n_k$ represents noise or other error. Several aligned observations may constrain $x$ better than one observation. They do not guarantee unique recovery, especially with occlusion, compression or inaccurate motion. This equation illustrates the principle; it is not the internal DLSS model.
 
 其中 $x$ 為未知高解析區域，$W_k$ 描述第 $k$ 個畫格的運動或對齊，$B$ 代表模糊，$D$ 代表降取樣，$n_k$ 則代表雜訊或其他誤差。多個對齊後的觀測值可能比單一觀測更能限制 $x$ 的可能結果，但無法保證唯一重建，尤其存在遮擋、壓縮或運動估計誤差時。此公式為原理示意，並非 DLSS 內部模型。
+
+![Multiple aligned observations may constrain reconstruction better than a single image.](./assets/temporal-reconstruction-evidence.png)
+
+*Multiple aligned observations may constrain reconstruction better than a single image.*
+
+*多個對齊觀察可能比單張畫面提供更充分的重建限制條件。*
 
 ## 8.3 Source eligibility and dimensions / 來源條件與尺寸
 
@@ -127,9 +137,9 @@ flowchart TD
     U --> P
 ```
 
-As an illustration, 1920×1080 to 3840×2160 increases pixel count by four. It does not imply exactly four times the GPU execution time. The best order depends on model cost, motion artifacts, memory transfers and available presentation time. Compare the same clip and settings to measure both paths.
+As an illustration, 1920×1080 to 3840×2160 increases pixel count by four. This changes the pixel workload; actual GPU cost depends on the route. The best order depends on model cost, motion artifacts, memory transfers and available presentation time. Compare the same clip and settings to measure both paths.
 
-例如 1920×1080 放大至 3840×2160 時，像素數量增加為四倍。這並不代表 GPU 執行時間必然為四倍。最佳順序取決於模型成本、運動瑕疵、記憶體傳輸及可用呈現時間。應以相同影片及設定量測兩種路徑。
+例如 1920×1080 放大至 3840×2160 時，像素數量增加為四倍。這反映像素處理量的差異，實際 GPU 成本仍取決於路徑。最佳順序取決於模型成本、運動瑕疵、記憶體傳輸及可用呈現時間。應以相同影片及設定量測兩種路徑。
 
 ## 8.7 Perceived detail and source fidelity / 感知細節與來源忠實度
 

@@ -1,8 +1,10 @@
-# Technical Documentation & Research / 技術文件與研究
+# Technical Research & Practical Integration / 技術研究與實用化整合
 
-This wiki covers the technologies, implementation, and design decisions of MPC Video Renderer Edition.
+MPC-VR-Edition focuses on the practical integration of existing technologies into real-time video playback. This wiki explains why each technology was selected, how it was adapted, and the trade-offs that shaped the implementation.
 
-本 Wiki 記錄 MPC Video Renderer Edition 的技術、程式實作與設計思考。
+MPC-VR-Edition 著重將既有技術實用化整合至即時影片播放。本 Wiki 說明各項技術的選擇理由、適配方式，以及形成現行實作的取捨。
+
+**Start here / 快速入口:** [Architecture and Design Overview / 架構與設計總覽](Architecture-and-Design-Overview) · [Technology Map / 技術索引](Technology-Map) · [Current Boundaries / 現行限制](Current-Boundaries)
 
 ## Foundations / 基礎架構
 

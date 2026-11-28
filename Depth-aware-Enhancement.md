@@ -4,6 +4,10 @@
 
 > Source baseline / 原始碼基準: [Edition 0.3.1 — `240ad48`](https://github.com/kannagi0303/MPC-VR-Edition/commit/240ad482f538b2ccaf4917d70d17c11f99c58f89).
 
+Reuse estimated depth to modulate preferred colors and gently reduce distant-region exposure. A separate stabilized exposure mask protects reconstruction inputs; the viewing experiments determined the final restrained strength.
+
+重用估計深度以調節偏好色並微幅降低遠處曝光。獨立的穩定化曝光遮罩保護重建輸入；觀感實驗則協助決定最終節制的強度。
+
 ## 19.1 From a flat image to spatial enhancement / 從平面影像到空間強化
 
 The purpose of depth estimation is not limited to supplying DLSS inputs. A depth map provides an additional dimension of information that can be reused when choosing how to enhance a picture. The underlying design follows [Color Science](Color-Science): the goal is a more pleasing viewing experience, rather than a claim to reconstruct the true illumination of the recorded scene.
@@ -176,13 +180,19 @@ The route requires usable research depth, compatible source geometry, valid SDR 
 
 路徑要求研究深度可用、來源幾何相容、有效 SDR 合成及正確原幀時序。不猜測未支援的畫面映射。可接受相符的生產端縮放，但暗化遮罩準備要求來源覆蓋完整材質。在符合條件時現有色彩合成於影像重建之前套用；生成後代不可再取得另一個獨立遮罩或重複暗化。曝光場不依賴 LUT 是否就緒，可用於獨立感知退化路徑。微暗化不要求額外深度推論；缺乏深度時其他有效色彩處理仍可使用。
 
+![At full Color Enhancement, the mask limits the effect to distant regions and reduces it for highlights.](./assets/far-dimming-curve.png)
+
+*At full Color Enhancement, the mask limits the effect to distant regions and reduces it for highlights.*
+
+*Color Enhancement 全強度時，遮罩將效果限制在遠景區域，並降低亮部暗化。*
+
 ## 19.8 Cost, evaluation and limits / 成本、驗證與限制
 
-At 352×192, two RGBA16F mask textures occupy 1,081,344 bytes (about 1.03 MiB of texel payload), plus the 1×1 alignment texture and 32-byte constants. Actual allocation and driver overhead may be larger. The field adds a low-resolution mask pass and, when appropriate, a 1×1 alignment pass. The fused full-resolution shader adds a mask lookup and gain; it does not introduce a separate full-resolution dimming scratch, CPU readback or second inference. This does not mean zero GPU cost.
+At 352×192, two RGBA16F mask textures occupy 1,081,344 bytes (about 1.03 MiB of texel payload), plus the 1×1 alignment texture and 32-byte constants. Actual allocation and driver overhead may be larger. The field adds a low-resolution mask pass and, when appropriate, a 1×1 alignment pass. The fused full-resolution shader adds a mask lookup and gain; it does not introduce a separate full-resolution dimming scratch, CPU readback or second inference. The remaining cost is the low-resolution mask work and the fused lookup.
 
 The FIX04 handoff records 42,219 CPU scalar cases and 768 numerical alignment reference tests; FIX05 records 968 mapping cases. These historical checks address numerical bounds, mask continuity and control mapping, not GPU shader execution, Windows playback or the psychophysical benefit. The author's useful 5–10% observation is the reason for the chosen 7.5% cap, not a measured optimum. Evaluation should compare the same source, display and other control values using dimming enabled/disabled in a controlled test build, with moving foregrounds, static backgrounds, backlit scenes, fog, sky, bright highlights, cuts, seeks, VR framing and missing maps. Assess naturalness, perceived separation, halos, flicker, highlight loss, latency and actual GPU time. Reusing low-resolution depth is a cost choice; boundaries can be inaccurate and the conservative history can lag or suppress a desired effect. No claim of universal improvement or perfect depth is made.
 
-352×192 時，兩張 RGBA16F 遮罩材質含 1,081,344 bytes 的 texel 資料（約 1.03 MiB），另有 1×1 對齊材質及 32-byte 常數。實際配置與驅動開銷可能更大。曝光場增加低解析度遮罩 pass，符合條件時另有 1×1 對齊 pass。融合全解析度 Shader 增加遮罩取樣及增益，不引入獨立全解析度暗化暫存、CPU 讀回或第二次推論。這不代表 GPU 成本為零。
+352×192 時，兩張 RGBA16F 遮罩材質含 1,081,344 bytes 的 texel 資料（約 1.03 MiB），另有 1×1 對齊材質及 32-byte 常數。實際配置與驅動開銷可能更大。曝光場增加低解析度遮罩 pass，符合條件時另有 1×1 對齊 pass。融合全解析度 Shader 增加遮罩取樣及增益，不引入獨立全解析度暗化暫存、CPU 讀回或第二次推論。剩餘成本為低解析度遮罩運算與融合取樣。
 
 FIX04 交接紀錄記載 42,219 組 CPU 純量測試與 768 組數值對齊參考測試；FIX05 記載 968 組映射測試。這些歷史檢查涵蓋數值界線、遮罩連續性與控制映射，而非 GPU Shader 執行、Windows 播放或心理物理效益。作者對 5–10% 有用的觀察是選擇 7.5% 上限的理由，而非量測的最佳值。適合的驗證應在受控測試版本中固定來源、顯示器及其他控制值，比較有／無暗化，涵蓋移動前景、靜態背景、逆光、霧霾、天空、亮部、剪接、seek、VR 取景與缺失深度。評估自然度、空間分離感、光暈、閃爍、亮部損失、延遲與實際 GPU 時間。重用低解析度深度是一項成本選擇；邊界可能不準確，保守歷史可能滯後或抑制預期效果。不宣稱普遍改善或完美深度。
 

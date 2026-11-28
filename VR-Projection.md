@@ -4,15 +4,25 @@ VR 投影
 
 > Source baseline / 原始碼基準: [Edition 0.3.1 — `240ad48`](https://github.com/kannagi0303/MPC-VR-Edition/commit/240ad482f538b2ccaf4917d70d17c11f99c58f89).
 
+Convert a supported fisheye source to a conventional 16:9 composition before shared video processing. Stereographic mapping and the two framing controls provide a usable balance between view direction, edge distortion and unavailable coverage.
+
+先將支援的魚眼來源轉換成一般 16:9 構圖，再進入共用影片處理。球極投影及兩項取景控制在視線方向、邊緣扭曲與不可用範圍間提供實用取捨。
+
 ## 24.1 A flat view from a fisheye source / 從魚眼來源取得平面視野
 
-The VR Projection feature is an optional video preprocessing route, not a headset renderer or a stereoscopic reconstruction system. It selects one eye of a supported full side-by-side fisheye picture and maps it to a 16:9 canvas. The goal is a usable conventional viewing composition with black regions preserved where the selected lens has no source coverage.
+VR Projection is an optional preprocessing route for ordinary flat-screen viewing. It selects one eye of a supported full side-by-side fisheye picture and maps it to a 16:9 canvas. The goal is a usable conventional viewing composition with black regions preserved where the selected lens has no source coverage.
 
 The November 17–18 development record describes testing different projection and framing approaches with a local preview. The developer selected pure stereographic projection with finite framing and reported that the initial result was good, then requested a wider control range and integration with SR/MFG. The current source confirms the stereographic mapping; it is not an equirectangular panorama output.
 
-VR Projection 是選用的影片前處理路徑，而非頭戴式裝置 Renderer 或立體重建系統。它選取支援的完整左右並排魚眼畫面中的一眼，映射至 16:9 畫布。目標是取得適合一般觀看的構圖，並在所選鏡頭沒有來源涵蓋的區域保留黑色。
+VR Projection 是面向一般平面螢幕觀看的選用影片前處理路徑。它選取支援的完整左右並排魚眼畫面中的一眼，映射至 16:9 畫布。目標是取得適合一般觀看的構圖，並在所選鏡頭沒有來源涵蓋的區域保留黑色。
 
 11 月 17 至 18 日開發紀錄描述利用本機預覽測試不同投影及構圖方式。開發者選定純球極投影及有限取景，回報初期成品良好，再要求更廣控制範圍及 SR／MFG 整合。現行原始碼確認為球極映射，而非等距柱狀全景輸出。
+
+![Projection selects one eye and remaps the supported lens to a flat picture before ordinary video processing.](./assets/vr-projection-overview.png)
+
+*Projection selects one eye and remaps the supported lens to a flat picture before ordinary video processing.*
+
+*投影選取一眼，將支援鏡頭映射成平面畫面後，再進入一般影片處理。*
 
 ## 24.2 Supported input and profiles / 支援來源與設定檔
 

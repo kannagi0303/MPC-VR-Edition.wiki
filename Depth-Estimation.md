@@ -4,6 +4,10 @@
 
 > Source baseline / 原始碼基準: [Edition 0.3.1 — `240ad48`](https://github.com/kannagi0303/MPC-VR-Edition/commit/240ad482f538b2ccaf4917d70d17c11f99c58f89).
 
+Estimate a useful additional scene signal from the decoded image. The optional depth model is selected for its practical contribution to reconstruction and other compatible consumers, with a resolution that fits the playback budget.
+
+從解碼影像估計有用的額外場景訊號。選用深度模型著重對重建及其他相容使用端的實用貢獻，解析度則配合播放運算預算。
+
 ## 9.1 Beyond a flat image / 超越平面影像
 
 A decoded video provides color samples on a two-dimensional plane. It does not normally provide the scene geometry that a game renderer can access. Depth estimation adds another kind of information: an estimate of how surfaces are arranged in space. It allows a renderer to treat two regions differently even when their colors are similar.
@@ -45,13 +49,13 @@ Monocular depth estimation predicts scene depth from an ordinary camera image. T
 
 Apple's Depth Pro 2 is designed for metric monocular depth estimation in images and videos. Its official implementation supports streaming inference with state carried across frames. Edition uses a specific exported configuration of the smaller Depth Pro 2-S model, not the full-resolution configuration described in the research demonstrations.
 
-The project previously used ZipDepth. My reason for changing models was practical: I wanted better results without increasing the computational burden. This is my selection criterion, not a claim that the new model wins every accuracy or speed benchmark. A model should be evaluated together with the rest of the playback pipeline.
+The project previously used ZipDepth. My reason for changing models was practical: I wanted better results without increasing the computational burden. This is a pipeline-level selection criterion. A model should be evaluated together with the rest of the playback pipeline.
 
 單目深度估計從一般攝影機影像預測場景深度。三維空間投影到二維影像時會損失資訊。不同的物體排列可能產生相近的影像，因此這個反問題並沒有唯一解。學習式模型利用訓練資料中的統計規律，估計合理的深度。
 
 Apple 的 Depth Pro 2 為圖片與影片的公制單目深度估計設計。其官方實作支援跨畫格保留狀態的串流推論。Edition 採用較小的 Depth Pro 2-S 模型的特定匯出配置，而非研究展示中的完整解析度配置。
 
-專案先前使用 ZipDepth。我更換模型的理由很實際：希望在不增加運算負擔的情況下得到更好的結果。這是我的選擇標準，而不是宣稱新模型在所有精度或速度測試中都優勝。模型必須與其餘播放管線一起評估。
+專案先前使用 ZipDepth。我更換模型的理由很實際：希望在不增加運算負擔的情況下得到更好的結果。這是以整體管線為考量的選擇標準。模型必須與其餘播放管線一起評估。
 
 | Resource / 資源 | Edition configuration / Edition 配置 |
 | --- | --- |
@@ -117,6 +121,12 @@ flowchart LR
     E --> F[Consumer mapping]
     D --> G[Neutral depth if invalid]
 ```
+
+![The same image can be accompanied by an estimated spatial ordering signal.](./assets/depth-scene-representation.png)
+
+*The same image can be accompanied by an estimated spatial ordering signal.*
+
+*同一張影像可搭配估計的空間遠近資訊。*
 
 ## 9.6 Shared depth and depth-aware enhancement / 共用深度與深度感知強化
 

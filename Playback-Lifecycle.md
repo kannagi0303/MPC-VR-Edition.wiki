@@ -4,6 +4,10 @@
 
 > Source baseline / 原始碼基準: [Edition 0.3.1 — `240ad48`](https://github.com/kannagi0303/MPC-VR-Edition/commit/240ad482f538b2ccaf4917d70d17c11f99c58f89).
 
+Treat startup, seek, resize, media change and shutdown as part of the viewing experience. Cancel obsolete work promptly while preserving resource lifetime until outstanding GPU operations can safely finish.
+
+將啟動、定位、縮放、換片及退出納入觀看體驗。迅速取消過期工作，同時維持資源生命週期，直到尚未完成的 GPU 運算可以安全結束。
+
 ## 23.1 Playback is a lifecycle, not a render loop / 播放是一個生命週期，而非單純渲染迴圈
 
 Edition is a DirectShow renderer. A playback session can pass through stopped, paused, running, flushing and segment transitions. The video processor can also encounter a device, output format or processing-route change. A normal render loop is only one part of this system. Every asynchronous analysis job, texture and scheduled picture needs a defined lifetime across these transitions.
@@ -16,11 +20,11 @@ Edition 是 DirectShow Renderer。一次播放可經過停止、暫停、執行�
 
 ## 23.2 Startup and optional preparation / 啟動與選用準備
 
-Play first is the default startup policy. Playback begins while selected extended features prepare; supported features become active when ready. Wait for Extended deliberately prepares enabled SR/MFG before normal playback when applicable. MFG still needs a valid source pair. A startup overlay has a separate lifecycle from the result notice: it indicates initialization before the first successful video presentation, not a claim that every model is ready.
+Play first is the default startup policy. Playback begins while selected extended features prepare; supported features become active when ready. Wait for Extended deliberately prepares enabled SR/MFG before normal playback when applicable. MFG still needs a valid source pair. The startup overlay indicates initialization before the first successful presentation; the result notice reports the later activation of supported features.
 
 Cold initialization may include shader compilation, device resources, native graph compilation, model weights or NGX warmup. Asynchronous preparation can keep this cost away from the interactive path, but it cannot make the cost disappear. The accepted design avoids reinitializing an unaffected model simply because another setting changes.
 
-Play first 為預設啟動策略：播放開始時，所選擴充功能可同時準備，在支援條件下就緒後啟用。Wait for Extended 則在適用時於一般播放前準備已啟用 SR／MFG；MFG 仍須具備有效來源畫格對。啟動疊圖與結果提示具有獨立生命週期：表示首次成功呈現影片前的初始化狀態，而非宣稱每個模型已就緒。
+Play first 為預設啟動策略：播放開始時，所選擴充功能可同時準備，在支援條件下就緒後啟用。Wait for Extended 則在適用時於一般播放前準備已啟用 SR／MFG；MFG 仍須具備有效來源畫格對。啟動疊圖表示首次成功呈現前的初始化狀態；結果提示則回報支援功能之後的啟用。
 
 冷啟動可能包含 Shader 編譯、裝置資源、原生圖編譯、模型權重或 NGX warmup。非同步準備可讓互動路徑避開部分成本，但不能消除成本。已接受的設計避免因其他設定改變而重新初始化不受影響的模型。
 
@@ -67,6 +71,12 @@ A retired job must not publish into a new timeline or reuse memory still referen
 不能假定已執行的 GPU dispatch 或模型初始化可以取消。快速退休將播放器的互動停止路徑與最終資源銷毀分離。MFG 可退休仍不安全的在途 session 及 warmup；深度 GPU worker 與 SVDLUT ModelWorker 也有各自的退休機制。在實作允許非同步退休時，保留資源所有權並在需要時固定 Renderer module，確保 worker 程式碼仍有效。已完成工作經既有退休路徑於後續回收。
 
 退休工作不得發布至新時間軸，也不得重用裝置仍引用的記憶體。快速退出並非強制殺死 worker、強制釋放 GPU 材質或分離仍使用 Renderer 物件的執行緒。無法安全退休時可能仍須 join 或等待驅動。這是降低延遲的設計，而非保證零毫秒關閉的即時契約。
+
+![Logical cancellation prevents obsolete publication; physical resources survive until safe retirement.](./assets/cancellation-retirement.png)
+
+*Logical cancellation prevents obsolete publication; physical resources survive until safe retirement.*
+
+*邏輯取消阻止過期結果發布；實體資源則保留至可以安全退休。*
 
 ## 23.6 Geometry, route changes and retained ownership / 幾何、路由變動與保留所有權
 

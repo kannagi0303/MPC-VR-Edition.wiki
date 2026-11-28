@@ -4,6 +4,10 @@
 
 > Source baseline / 原始碼基準: [Edition 0.3.1 — `240ad48`](https://github.com/kannagi0303/MPC-VR-Edition/commit/240ad482f538b2ccaf4917d70d17c11f99c58f89).
 
+The research offers a compact image-dependent color transform and a public implementation. Edition adapts its inference and parameter packing to DirectML and D3D11, then treats video consistency as a separate integration problem.
+
+此研究提供精簡、依影像而變化的色彩轉換及公開實作。Edition 將推論與參數封裝適配至 DirectML、D3D11，並將影片一致性視為獨立的整合問題。
+
 ## 14.1 Research selection / 研究選擇
 
 The purpose of using SVDLUT follows the color enhancement goals described in [12. Color Science](Color-Science). Edition aims to offer a pleasing, adjustable image rather than claim to recover a single correct color appearance. SVDLUT is one part of that system, not a replacement for all other color processing.
@@ -14,9 +18,9 @@ I selected SVDLUT because it was a recent and advanced method with both a publis
 
 我選擇 SVDLUT，是因為它是較新且先進的技術，同時具有已發表的論文與可取得的實作。這讓我能在影片渲染器中實驗具體的研究成果。
 
-The research was published by Wontae Kim, Keuntek Lee and Nam Ik Cho at ICCV 2025. Its main ideas are compact image-dependent color tables, low-rank representation, and efficient local feature processing. The authors evaluate photo enhancement using FiveK and PPR10K. These results motivate investigation, but are not measurements of Edition's playback quality or GPU load.
+The research was published by Wontae Kim, Keuntek Lee and Nam Ik Cho at ICCV 2025. Its main ideas are compact image-dependent color tables, low-rank representation, and efficient local feature processing. The authors evaluate photo enhancement using FiveK and PPR10K. The published photo results provide a basis for evaluating the method; video integration adds timing and resource constraints.
 
-這項研究由 Wontae Kim、Keuntek Lee 與 Nam Ik Cho 發表於 ICCV 2025。核心為精簡的影像自適應色彩表、低秩表示及有效率的局部特徵處理。研究使用 FiveK 與 PPR10K 評估照片強化效果。這些成果是值得研究的基礎，但並非 Edition 播放畫質或 GPU 負載的量測結果。
+這項研究由 Wontae Kim、Keuntek Lee 與 Nam Ik Cho 發表於 ICCV 2025。核心為精簡的影像自適應色彩表、低秩表示及有效率的局部特徵處理。研究使用 FiveK 與 PPR10K 評估照片強化效果。這些照片強化成果提供方法評估的基礎；影片整合則另有時序及資源限制。
 
 ## 14.2 Low-dimensional color representation / 低維色彩表示
 
@@ -31,6 +35,12 @@ $$
 Here $L$ denotes a bilinearly sampled plane, $w$ a mixing weight and $b_c$ a bias. The pairwise representation is not equivalent to every possible 3D transformation; it is a restricted approximation. At $N$ nodes per axis, three scalar planes contain $3N^2$ entries instead of $N^3$ for one dense scalar output table, before additional weights and spatial information.
 
 其中 $L$ 表示以雙線性插值取樣的平面，$w$ 是混合權重，$b_c$ 是偏移量。成對表示並不等同於所有可能的三維轉換，而是一種受限的近似。每軸具有 $N$ 個節點時，單一輸出分量的三組平面共有 $3N^2$ 個項目，稠密表則有 $N^3$ 個項目；尚未計入額外權重與空間資訊。
+
+![Each color pair contributes to the output grade; Edition samples the packed planes bilinearly.](./assets/svdlut-pairwise-planes.png)
+
+*Each color pair contributes to the output grade; Edition samples the packed planes bilinearly.*
+
+*各色彩分量組合提供輸出調色的貢獻；Edition 對封裝平面使用雙線性取樣。*
 
 ## 14.3 Singular value decomposition / 奇異值分解
 

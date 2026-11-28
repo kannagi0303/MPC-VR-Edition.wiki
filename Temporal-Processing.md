@@ -4,6 +4,10 @@
 
 > Source baseline / 原始碼基準: [Edition 0.3.1 — `240ad48`](https://github.com/kannagi0303/MPC-VR-Edition/commit/240ad482f538b2ccaf4917d70d17c11f99c58f89).
 
+Different temporal techniques reuse different information: model state, neighboring transforms, prepared source inputs and presentation history. Keep each history tied to compatible source identity and reset it at genuine discontinuities.
+
+不同時序技術重用不同資訊：模型狀態、相鄰轉換、已準備的來源輸入及呈現歷史。讓各歷史資料對應相容來源，並於真正的不連續處重置。
+
 ## 21.1 Time as an additional information domain / 時間作為額外資訊域
 
 Temporal processing is not one filter. It is the use of evidence from more than one original picture, with an explicit definition of which picture a result belongs to. As discussed in [Temporal Depth Processing](Temporal-Depth-Processing), the objective is to obtain more useful information while maintaining spatial accuracy and temporal consistency. A constant output is not necessarily accurate; a varying output is not necessarily wrong.
@@ -90,9 +94,9 @@ These are examples of matching the temporal method to the error. Motion should n
 
 ## 21.6 Bounded work and fallback / 有界工作與退化
 
-There is no guarantee that all future samples are available or that optional inference completes before its deadline. Source delivery and optional work use bounded admission, readiness checks and cancellation. Exact prepared inputs are preferred; otherwise the consumer can use its supported normal route, a recent eligible estimate or neutral depth as appropriate. A missing future LUT is normal. A late result must not overwrite an already selected original's resource. The display must not wait indefinitely to obtain an ideal temporal window.
+Future samples and optional inference are used only when ready within the applicable deadline. Source delivery and optional work use bounded admission, readiness checks and cancellation. Exact prepared inputs are preferred; otherwise the consumer can use its supported normal route, a recent eligible estimate or neutral depth as appropriate. A missing future LUT is normal. A late result must not overwrite an already selected original's resource. The display must not wait indefinitely to obtain an ideal temporal window.
 
-無法保證所有未來樣本都可取得，也無法保證選用推論在期限前完成。來源交付及選用運算使用有界准入、就緒檢查及取消機制。優先使用精確準備的輸入；否則依使用端情況使用支援的正常路徑、近期符合條件的估計或中性深度。缺少未來 LUT 是正常情況。延遲到達的結果不得覆寫原幀已選定的資源。顯示端不能為理想時序視窗無限等待。
+只在適用期限內已就緒時使用未來樣本與選用推論。來源交付及選用運算使用有界准入、就緒檢查及取消機制。優先使用精確準備的輸入；否則依使用端情況使用支援的正常路徑、近期符合條件的估計或中性深度。缺少未來 LUT 是正常情況。延遲到達的結果不得覆寫原幀已選定的資源。顯示端不能為理想時序視窗無限等待。
 
 ## 21.7 Evaluation by failure mode / 依失敗型態驗證
 

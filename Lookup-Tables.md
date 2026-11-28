@@ -4,6 +4,10 @@
 
 > Source baseline / 原始碼基準: [Edition 0.3.1 — `240ad48`](https://github.com/kannagi0303/MPC-VR-Edition/commit/240ad482f538b2ccaf4917d70d17c11f99c58f89).
 
+Separate the calculation of a color transform from its application to the full picture. Lookup tables are useful for this division of work; the following chapter explains why Edition uses SVDLUT’s decomposed representation rather than a conventional dense 3D cube.
+
+將色彩轉換的計算與完整畫面上的套用分離。查找表適合這種分工；下一章說明 Edition 採用 SVDLUT 的分解式表示，而非傳統稠密 3D 色彩立方體。
+
 ## 13.1 Why study lookup tables? / 為什麼研究查找表？
 
 A lookup table (LUT) represents a transformation through stored samples. Instead of evaluating the complete original function for every input, a program reads nearby samples and interpolates between them. In image processing, LUTs can represent tone curves, color conversions and creative grades. A LUT is a representation of a transformation, not a particular color style or an AI model.
@@ -60,11 +64,11 @@ Here the indices are understood to be clamped as described above. This is interp
 
 A fixed LUT can encode a selected color conversion or look. An image-adaptive LUT instead derives its mapping from the image. Zeng et al. [1] learn basis 3D LUTs and use an image-dependent predictor to combine them. The high-resolution image is then transformed using interpolation. This separates image analysis from the repeated per-pixel application of the color transform.
 
-Spatial-aware methods add another distinction: the output may depend on location or local image information, not only on the input color. Wang et al. [2] address both global scene information and local spatial information. SVDLUT [3] continues this research direction by investigating more compact representations of spatial-aware transformations. These papers provide a useful research lineage; they are not a claim that Edition implements all earlier methods.
+Spatial-aware methods add another distinction: the output may depend on location or local image information, not only on the input color. Wang et al. [2] address both global scene information and local spatial information. SVDLUT [3] continues this research direction by investigating more compact representations of spatial-aware transformations. These papers trace the progression from image-adaptive to spatially aware and decomposed lookup tables.
 
 固定 LUT 可以編碼指定的色彩轉換或外觀。影像自適應 LUT 則從影像本身推導映射。Zeng 等人 [1] 學習基礎三維 LUT，並使用與影像相關的預測器將它們組合，再透過插值轉換高解析度影像。這使影像分析與反覆執行的逐像素色彩轉換分離。
 
-空間感知方法增加了另一項區別：輸出不只取決於輸入色彩，也可能取決於位置或局部影像資訊。Wang 等人 [2] 同時考慮全域場景及局部空間資訊。SVDLUT [3] 延續這項研究方向，探索更精簡的空間感知轉換表示方式。這些論文提供技術發展脈絡，而非宣稱 Edition 實作所有先前的方法。
+空間感知方法增加了另一項區別：輸出不只取決於輸入色彩，也可能取決於位置或局部影像資訊。Wang 等人 [2] 同時考慮全域場景及局部空間資訊。SVDLUT [3] 延續這項研究方向，探索更精簡的空間感知轉換表示方式。這些論文呈現影像自適應、空間感知及分解式查找表的技術演進。
 
 ```mermaid
 flowchart TD
@@ -97,6 +101,12 @@ This comparison counts RGB entries only. It excludes the predictor, additional g
 Applying a LUT still requires processing each output pixel. At 4K, memory access, interpolation and subsequent shader operations remain important. A cheaper representation or a smaller analysis input does not guarantee a proportional reduction in total GPU time.
 
 套用 LUT 仍需要處理每個輸出像素。在 4K 下，記憶體存取、插值及後續 Shader 運算仍然重要。較便宜的表示方式或較小的分析輸入，不保證 GPU 總時間會按比例下降。
+
+![The decomposed representation grows quadratically rather than cubically in its base grid dimension.](./assets/lut-representation-cost.png)
+
+*The decomposed representation grows quadratically rather than cubically in its base grid dimension.*
+
+*分解式表示的基礎網格項目數呈平方成長，而非立方成長。*
 
 ## 13.6 How Edition uses lookup tables / Edition 如何使用查找表
 

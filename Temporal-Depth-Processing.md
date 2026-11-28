@@ -4,13 +4,17 @@
 
 > Source baseline / 原始碼基準: [Edition 0.3.1 — `240ad48`](https://github.com/kannagi0303/MPC-VR-Edition/commit/240ad482f538b2ccaf4917d70d17c11f99c58f89).
 
+Use earlier observations as additional scene evidence and stabilize the consumer mapping separately. A temporal model state, a stable normalization range and renderer lookahead solve different problems.
+
+利用先前觀察取得額外場景證據，並另行穩定使用端的映射。模型時序狀態、穩定正規化範圍及渲染器前瞻分別解決不同問題。
+
 ## 10.1 More information, not just smoother output / 更多資訊，而不只是平滑結果
 
-A video is a sequence of observations of a scene. A single frame may contain ambiguous boundaries, occluded surfaces or weak depth cues. Adjacent frames can provide additional observations as the camera or objects move. Motion parallax, changes in occlusion and the persistence of visual structures may help constrain the interpretation of the current frame. These observations do not guarantee that the true geometry can be recovered.
+A video is a sequence of observations of a scene. A single frame may contain ambiguous boundaries, occluded surfaces or weak depth cues. Adjacent frames can provide additional observations as the camera or objects move. Motion parallax, changes in occlusion and the persistence of visual structures may help constrain the interpretation of the current frame. Some scene geometry remains ambiguous even with multiple observations.
 
 For me, the main value of temporal processing is access to more image information. Spatial accuracy and temporal stability are both necessary. I do not consider them two alternatives from which one must be selected. A stable but incorrect depth map and an accurate-looking map that changes unpredictably between frames can both cause problems in video processing.
 
-影片是一連串對場景的觀察。單張畫格可能存在模糊的邊界、遭遮擋的表面或不明顯的深度線索。當鏡頭或物體移動時，相鄰畫格可以提供額外觀察。運動視差、遮擋變化及持續存在的影像結構，都可能協助限制對當前畫格的解讀範圍。但這些觀察並不保證能還原真實幾何。
+影片是一連串對場景的觀察。單張畫格可能存在模糊的邊界、遭遮擋的表面或不明顯的深度線索。當鏡頭或物體移動時，相鄰畫格可以提供額外觀察。運動視差、遮擋變化及持續存在的影像結構，都可能協助限制對當前畫格的解讀範圍。即使有多次觀察，部分場景幾何仍可能存在歧義。
 
 對我來說，時序處理最大的價值在於取得更多的畫面資訊。空間準確度與時序穩定性都是必要的，而不是必須二選一的條件。穩定但錯誤的深度圖，以及單張看似準確卻在連續畫格中不可預期地變動的深度圖，都可能造成影片處理問題。
 
@@ -76,6 +80,12 @@ flowchart TD
 
 `DepthStreamContract.h` 將介面限制為 32 組狀態配對及 64 MiB 的狀態位元組上限（介面限制，並非整個模型的顯示記憶體用量）。當前一狀態無效、播放世代改變、PTS 未遞增、間隔超過 250 ms，或已偵測的場景切換位於前次與當次推論之間時，必須重置。這些規則針對已接受的推論時間戳；在負載限制下，連續推論不一定涵蓋每張解碼畫格。
 
+![W4 represents a history-aware streaming configuration; earlier information is carried through state, not four future frames.](./assets/streaming-depth-history.png)
+
+*W4 represents a history-aware streaming configuration; earlier information is carried through state, not four future frames.*
+
+*W4 是具歷史資訊的串流設定；較早資訊透過狀態傳遞，而不是四張未來畫格。*
+
 ## 10.5 Stabilizing depth normalization / 穩定深度正規化
 
 A temporally consistent model does not automatically make its consumer representation temporally consistent. Edition maps each valid inverse-depth prediction into a narrow internal depth interval. If the minimum or maximum prediction changes, independently normalizing every map can change the stored depth of a surface even when its raw prediction is unchanged.
@@ -125,6 +135,12 @@ The important distinction is that both terms use the **current** inverse-depth s
 例如，假設當前反深度取樣為 2，先前範圍為 [1, 3]。若不利用正規化歷史，範圍改成 [1, 4] 時，即使取樣本身未變，儲存深度也會由 0.50 變為 0.52。若示例中的 RGB 一致程度為 0.9，重疊規則得出 $k=0.6$，參考上界變為 3.4，輸出約為 0.514。這是 Shader 的數值示例，而非影片實測。
 
 重要的區別是，兩項都使用**當前**的反深度取樣。此正規化階段不會平均或重新投影較早深度圖的像素。這項實作的參考範圍利用既有緩衝中的欄位，不需要額外的紋理、Compute Dispatch 或讀回；但相關數學運算與既有歷史處理仍有成本。
+
+![Keeping a range reference reduces a normalization-induced jump even when the raw sample stays at 2.](./assets/depth-normalization-example.png)
+
+*Keeping a range reference reduces a normalization-induced jump even when the raw sample stays at 2.*
+
+*即使原始取樣維持為 2，保留參考範圍也能減少正規化造成的跳動。*
 
 ## 10.6 Scene changes and invalid history / 場景切換與無效歷史
 

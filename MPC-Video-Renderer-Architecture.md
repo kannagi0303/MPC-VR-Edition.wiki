@@ -4,9 +4,9 @@
 
 > Source baseline / 原始碼基準: [MPC Video Renderer 0.11.1.2636 — `6be828b`](https://github.com/Aleksoid1978/VideoRenderer/commit/6be828bfc415aa72286862e6e262eb652abd9a53).
 
-This chapter gives a short overview of the original renderer. It introduces the foundation used by Edition, rather than attempting to document every part of the upstream project.
+Keep the original playback foundation. DirectShow supplies the media timeline, and MPC Video Renderer supplies video processing and presentation. Edition adds processing choices at that boundary.
 
-本章簡要介紹原版渲染器，目的是讓讀者理解 Edition 所使用的技術基礎，而非完整解析上游專案的所有實作。
+保留原有播放基礎。DirectShow 提供媒體時間軸，MPC Video Renderer 負責影片處理及呈現；Edition 在這個介面上增加處理選擇。
 
 ## 1.1 Role of the renderer / 渲染器的角色
 

@@ -4,6 +4,10 @@
 
 > Source baseline / 原始碼基準: [Edition 0.3.1 — `240ad48`](https://github.com/kannagi0303/MPC-VR-Edition/commit/240ad482f538b2ccaf4917d70d17c11f99c58f89).
 
+Choose the processing order according to the video and available GPU resources. Applying supported enhancement to originals before generation avoids repeated work; native-size generation and reconstruction-first routes offer different cost and quality trade-offs.
+
+依影片與可用 GPU 資源選擇處理順序。支援的強化先作用於原幀再生成，可避免重複運算；原尺寸補幀與先重建的路徑各有畫質及成本取捨。
+
 ## 3.1 A conditional pipeline / 條件式管線
 
 Edition does not have a single processing order for every video. `PrepareEditionRender()` prepares geometry, projection and the render target. `RenderEditionVideo()` selects native-size MFG or the regular processing route according to feature settings, source format, output format and current playback state. An optional processing stage may be bypassed if its conditions are not met.
@@ -90,11 +94,11 @@ flowchart LR
 
 This is the logical composition inside the supported enhancement shader, not a list of separate full-resolution GPU passes. Individual controls can be bypassed. The original-frame SR path can apply supported source tone work before SR, while other routes can place enhancement later. Do not assume that all enhancement work is always executed before MFG.
 
-My preference is to apply color enhancement to the original pictures before frame generation whenever the route supports it. The generated pictures can then inherit the color appearance of their source pictures. This avoids repeating the same color work on every generated picture. In my judgment, the visual difference between the two orders is small enough that the lower workload is more valuable in ordinary viewing. This is a design expectation, not a claim of pixel-identical output.
+My preference is to apply color enhancement to the original pictures before frame generation whenever the route supports it. The generated pictures can then inherit the color appearance of their source pictures. This avoids repeating the same color work on every generated picture. In my judgment, the visual difference between the two orders is small enough that the lower workload is more valuable in ordinary viewing. The two orders can produce different pixels; this is a viewing-oriented trade-off.
 
 這是支援的強化 Shader 內部邏輯組合，而非多次獨立全解析度 GPU Pass。個別控制可以略過。原始畫格 SR 路徑可以在 SR 前套用支援的來源影調處理，而其他路徑則可能在較後階段進行強化。不能假設所有強化工作都固定在 MFG 前執行。
 
-我傾向在路徑支援時，先對原始畫格進行色彩強化，再執行補幀。生成畫格便能繼承來源畫格的色彩表現，不必對每個生成畫格重複執行相同的色彩運算。依我的判斷，兩種順序的視覺差異很小，因此日常觀看時，較低的運算量更有價值。這是設計預期，而非宣稱輸出像素完全一致。
+我傾向在路徑支援時，先對原始畫格進行色彩強化，再執行補幀。生成畫格便能繼承來源畫格的色彩表現，不必對每個生成畫格重複執行相同的色彩運算。依我的判斷，兩種順序的視覺差異很小，因此日常觀看時，較低的運算量更有價值。兩種順序可能產生不同像素；這是以觀看體驗為重的取捨。
 
 Let $C$ denote a color transform, $G$ a frame generation operation, and $I_0,I_1$ two original pictures. The two orders can be expressed as follows.
 
@@ -163,7 +167,7 @@ Prepared data should be reused only in the matching source domain. For example, 
 
 The project also avoids a redundant full-picture copy in one restricted completed-color route: `TryAdoptCompletedColorOutput()` exchanges two private texture wrappers only when the full descriptors and ownership conditions match, and no published or fenced surface is involved. This is an example of removing work while preserving the processing result, not a general zero-copy guarantee.
 
-I consider an analysis result an investment. If a useful result has already been calculated, I want other compatible features to benefit from it rather than pay the full cost of a separate analysis. Depth is a good example: the estimate prepared for DLSS can also support depth-aware color processing. This does not mean the extra effect is free; it still needs its own sampling or shading work. The goal is to avoid another expensive inference when the existing result is valid.
+I consider an analysis result an investment. If a useful result has already been calculated, I want other compatible features to benefit from it rather than pay the full cost of a separate analysis. Depth is a good example: the estimate prepared for DLSS can also support depth-aware color processing. Each consumer still needs sampling or shading; reusing a valid result avoids another expensive inference.
 
 `PrepareSourceTone()` requests depth from the ungraded original on eligible paths and can poll the existing producer. The producer deduplicates requests by PTS within its valid timeline and source domain. Early color input is also checked against the actual source texture and timestamp before reuse. A mismatched speculative result must not influence the final picture merely because it is already available.
 
@@ -171,7 +175,7 @@ I consider an analysis result an investment. If a useful result has already been
 
 專案也在特定完成畫格色彩路徑中避免一次多餘的全畫面複製：`TryAdoptCompletedColorOutput()` 只在兩個私有 Texture Wrapper 的完整描述與所有權條件均相符、且不涉及已發布或受 Fence 保護表面時交換兩者。這是保留處理結果並減少運算的實例，而不是全面零複製的保證。
 
-我將分析結果視為一項運算投資。如果已經算出有用的資訊，我希望其他相容的功能也能利用它，而不是再次支付獨立分析的完整成本。深度資訊就是一個例子：為 DLSS 準備的估計結果，也可輔助深度感知色彩處理。這並非表示額外效果完全沒有成本；仍需要取樣或 Shader 運算。目標是在既有結果有效時，避免再執行一次昂貴的推論。
+我將分析結果視為一項運算投資。如果已經算出有用的資訊，我希望其他相容的功能也能利用它，而不是再次支付獨立分析的完整成本。深度資訊就是一個例子：為 DLSS 準備的估計結果，也可輔助深度感知色彩處理。各使用端仍需取樣或 Shader 運算；重用有效結果則可避免另一次昂貴推論。
 
 `PrepareSourceTone()` 在符合條件的路徑中，以未調色的原始畫格請求深度，並可查詢既有生產端的完成結果。生產端在有效時間軸及來源領域內依 PTS 避免重複請求。提前取得的色彩輸入，也需核對實際來源 Texture 與時間戳後才可共用。推測性結果若不相符，不能只因已經算好就影響最終影像。
 

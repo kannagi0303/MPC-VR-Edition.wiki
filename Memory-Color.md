@@ -4,6 +4,10 @@
 
 > Source baseline / 原始碼基準: [Edition 0.3.1 — `240ad48`](https://github.com/kannagi0303/MPC-VR-Edition/commit/240ad482f538b2ccaf4917d70d17c11f99c58f89).
 
+Visual psychology motivates selective enhancement of familiar color families. Edition uses source-color direction and soft confidence weights instead of adding an object recognition model, then adjusts chroma within the available gamut.
+
+視覺心理學提供選擇性強化熟悉色系的依據。Edition 採用來源色彩方向與柔性權重，取代額外物件辨識模型，再於可用色域內調整色度。
+
 ## 16.1 Starting from visual psychology / 從視覺心理學出發
 
 My starting point for Memory Color is visual psychology. As described in [Color Science](Color-Science), the aim is preferred reproduction rather than absolute colorimetric reproduction. I want the adjustments to have a basis in research on how people perceive images.
@@ -60,6 +64,12 @@ flowchart TD
     F --> G[Gamut-safe output]
 ```
 
+![A color-family method selectively adjusts likely familiar hues rather than increasing every color equally.](./assets/memory-color-selectivity.png)
+
+*A color-family method selectively adjusts likely familiar hues rather than increasing every color equally.*
+
+*色系方法選擇性調整可能的熟悉色相，而非等量提高所有色彩。*
+
 ## 16.4 Source-based color-family weights / 依來源建立色系權重
 
 The following equations describe `Enhance` in `PerceptualColorShader.h`. The variables are encoded full-range SDR Rec.709 RGB values, not CIELAB or physical luminance. Let the original source pixel be $s$, the incoming graded pixel be $g$, and let $a$ be the normalized Memory Color control. Define the code-luma proxy, residual and residual magnitude:
@@ -115,9 +125,9 @@ $$
 \beta=0.045w,\quad k=1+0.15w,\quad r=c\left(k[(1-\beta)c(g)+\beta v\|c(g)\|_2]\right)
 $$
 
-The 4.5% maximum interpolation weight is not a hue-angle change of 4.5 degrees. The maximum gain coefficient is 1.15 before gamut fitting; this is not a guaranteed 15% increase in perceptual saturation. Neither number is claimed to be a universal preferred-color target.
+The 4.5% maximum interpolation weight is not a hue-angle change of 4.5 degrees. The maximum gain coefficient is 1.15 before gamut fitting; this is not a guaranteed 15% increase in perceptual saturation. These are the chosen engineering limits for this transform.
 
-最高 4.5% 的插值權重並不代表色相偏移 4.5 度。色域限制前的最高增益係數為 1.15，也不保證感知飽和度增加 15%。兩個數值皆不是普遍適用的偏好色彩目標。
+最高 4.5% 的插值權重並不代表色相偏移 4.5 度。色域限制前的最高增益係數為 1.15，也不保證感知飽和度增加 15%。兩者是本轉換所選定的工程限制。
 
 ## 16.6 Preserving luma and fitting the RGB gamut / 保留類亮度與限制 RGB 色域
 
@@ -154,6 +164,10 @@ With no valid depth, $d=1$. At unit confidence, the stored near, neutral and far
 On supported SDR paths the shader can combine calibrated SVDLUT, Adaptive Tone, Memory Color, Skin Tone and far dimming. Family weights are based on the original source, while chroma adjustment is applied to the incoming grade after adaptive tone. Memory Color does not require another neural model or a separate full-resolution pass when fused with the existing grade. It still requires shader arithmetic and, if enabled and valid, depth sampling.
 
 在支援的 SDR 路徑上，Shader 可合成經校正的 SVDLUT、自適應影調、記憶色、膚色及遠景暗化。色系權重依據原始來源，而色度調整作用於經自適應影調處理後的調色結果。與既有調色融合時，記憶色不需要另一個神經網路模型或獨立的完整解析度繪製流程，但仍需要 Shader 運算，以及啟用且有效時的深度取樣。
+
+For the pinned production route, the host sets valid depth confidence to 0.50. The resulting modulation is therefore 0.94–1.06 before the final weight clamp. See [Depth-aware Enhancement, section 19.4](Depth-aware-Enhancement) for the host-side coefficient and the separate dimming mask.
+
+固定基準的正式路徑中，有效深度的信心係數由主程式設為 0.50，因此最終權重限幅前的調節範圍為 0.94–1.06。主程式係數與獨立暗化遮罩請參考 [深度感知影像強化第 19.4 節](Depth-aware-Enhancement)。
 
 ## 16.8 Evaluation and limits / 驗證與限制
 

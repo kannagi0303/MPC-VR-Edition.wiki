@@ -4,6 +4,10 @@
 
 > Source baseline / 原始碼基準: [Edition 0.3.1 — `240ad48`](https://github.com/kannagi0303/MPC-VR-Edition/commit/240ad482f538b2ccaf4917d70d17c11f99c58f89).
 
+Optimize the full playback route instead of maximizing one isolated feature. Favor source-resolution analysis, fused shading, valid resource reuse and bounded optional work, while keeping frame and GPU ownership correct.
+
+最佳化完整播放路徑，而非單獨追求某一功能的極限。優先採用來源或低解析度分析、融合 Shader、有效資源重用及有界選用運算，同時維持畫格與 GPU 所有權正確。
+
 ## 22.1 Optimize the complete route / 最佳化整條路徑
 
 Edition combines processing stages with different cost profiles. The objective is sustained presentation at the display cadence rather than the highest isolated inference rate. A saved shader call is useful only if it does not compromise color, timing or resource ownership. A high GPU utilization value does not by itself show whether the renderer meets deadlines. The original upstream renderer remains the foundation, so optimizations must respect its device, format and presentation boundaries.
@@ -16,11 +20,11 @@ Edition 結合具有不同成本特性的處理階段。目標是持續符合顯
 
 ## 22.2 Resolution and processing frequency / 解析度與處理頻率
 
-Consider 3840 × 2160 at 60 Hz. One full-frame operation touches 497,664,000 pixel positions per second. If a compatible operation can instead be applied to 1920 × 1080 originals at 24 fps before upscale and generation, it touches 49,766,400 positions per second: one tenth of the nominal pixel workload. This is an illustrative ratio, not measured GPU time or an assertion of equal image quality. Sampling, memory traffic, model overhead and the actual active picture affect the cost.
+Consider 3840 × 2160 at 60 Hz. One full-frame operation touches 497,664,000 pixel positions per second. If a compatible operation can instead be applied to 1920 × 1080 originals at 24 fps before upscale and generation, it touches 49,766,400 positions per second: one tenth of the nominal pixel workload. This pixel-work ratio explains why the processing position matters; it is separate from actual GPU time and visual quality. Sampling, memory traffic, model overhead and the actual active picture affect the cost.
 
 The source-color route applies eligible adjustments before SR and MFG. MFG can then interpolate already enhanced originals. Low-resolution depth and LUT analysis are shared where possible, while full-resolution shader work remains necessary for the output. The renderer cannot assume every post-scale filter commutes with SR or generation; route and color-domain checks are required.
 
-以 3840 × 2160、60 Hz 為例，每次全畫面操作每秒涉及 497,664,000 個像素位置。若相容的運算可在升頻與補幀之前，改於 1920 × 1080、24 fps 的原幀執行，每秒則為 49,766,400 個位置，即名目像素工作量的十分之一。這是示意比值，而非實測 GPU 時間，也不代表畫質等價。取樣、記憶體流量、模型額外開銷及實際有效畫面皆影響成本。
+以 3840 × 2160、60 Hz 為例，每次全畫面操作每秒涉及 497,664,000 個像素位置。若相容的運算可在升頻與補幀之前，改於 1920 × 1080、24 fps 的原幀執行，每秒則為 49,766,400 個位置，即名目像素工作量的十分之一。此像素工作量比值說明處理位置的重要性；實際 GPU 時間及畫質則須另行比較。取樣、記憶體流量、模型額外開銷及實際有效畫面皆影響成本。
 
 來源色彩路徑在 SR 與 MFG 前套用符合條件的調整，MFG 可直接插值已強化的原幀。低解析度深度及 LUT 分析盡可能共用，而輸出仍需要完整解析度 Shader 運算。Renderer 不能假定每個後置濾鏡都能與 SR 或補幀交換順序，必須檢查路由及色彩域。
 
@@ -34,6 +38,12 @@ $$
 | SVDLUT inference / SVDLUT 推論 | 256 × 256 thumbnail / 縮圖 |
 | Color composition / 色彩合成 | Eligible original before enlargement, or supported fallback / 符合條件的升頻前原幀或支援的退化路徑 |
 | Subtitles, final composition / 字幕與最終合成 | Presentation domain / 呈現域 |
+
+![Processing position can reduce the nominal pixel workload to one tenth in this example.](./assets/source-vs-output-work.png)
+
+*Processing position can reduce the nominal pixel workload to one tenth in this example.*
+
+*在此計算範例中，調整處理位置可將名目像素工作量降至十分之一。*
 
 ## 22.3 Resource ownership before reuse / 先確認資源所有權再重用
 

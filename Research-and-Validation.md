@@ -4,6 +4,10 @@
 
 > Source baseline / 原始碼基準: [Edition 0.3.1 — `240ad48`](https://github.com/kannagi0303/MPC-VR-Edition/commit/240ad482f538b2ccaf4917d70d17c11f99c58f89).
 
+Preserve the reasons for design choices and the evidence behind them. Source inspection, numerical tests, reference agreement and viewing observations answer different questions; together they support practical integration and future maintenance.
+
+保存設計選擇的理由及其背後的證據。原始碼核對、數值測試、參考一致性與觀看觀察回答不同問題，共同支撐實用化整合及未來維護。
+
 ## 26.1 Research as an engineering process / 研究作為工程過程
 
 Edition began by integrating DLSS into a renderer already used for daily viewing. It then added complementary analysis and image enhancement, using external research and existing implementations where appropriate. This wiki records why a method was selected, how the implementation uses it and where the method is limited. A paper's result, a reference implementation, a modified renderer and a user's viewing observation are different forms of evidence.
@@ -65,11 +69,11 @@ The exact runner options and prerequisites are defined by the pinned script. No 
 
 The primary development environment is Windows 11, MPC-BE, RTX 4060 Ti 16 GB and a 3840 × 2160 60 Hz display. Use matched clips, time ranges, driver, settings and display mode. Separate cold startup from warm steady state. Repeat resize, pause and seek tests because a single successful transition may hide accumulated queue pressure. Use the original frames as visual and timing references and avoid treating occasional generated skips as original loss.
 
-The following matrix describes useful future regression coverage, not an assertion that every row already passed.
+The following matrix is proposed regression coverage. Record the actual result of each case separately.
 
 主要開發環境為 Windows 11、MPC-BE、RTX 4060 Ti 16 GB 及 3840 × 2160、60 Hz 顯示器。使用配對片源、時間區間、驅動、設定及顯示模式，分開冷啟動與暖機後穩態。重複縮放、暫停及 seek 測試，因單次成功可能隱藏累積佇列壓力。以原幀為視覺及時序參考，不將偶爾生成幀略過視為原幀遺失。
 
-以下矩陣描述後續有效回歸覆蓋，而非宣稱每列均已通過。
+以下矩陣是建議的回歸覆蓋範圍；應另行記錄各案例的實際結果。
 
 | Case / 情境 | Inspect / 檢查 |
 | --- | --- |
@@ -94,6 +98,10 @@ A practical experimental record should include the exact revision, source format
 實用實驗紀錄應包含精確版本、來源格式、啟用路徑、驅動／顯示器、觀察區間、實際量測內容、失敗內容與未測條件。保留先前已接受基準以便 rollback；若修改導致播放回歸，應隔離相關處理域而非累積補償。
 
 ## 26.7 Known boundaries and future work / 已知界線與未來工作
+
+For a concise cross-chapter index of feature eligibility and fallback, see [Current Boundaries](Current-Boundaries).
+
+功能適用條件與退化的跨章簡明索引，請參考 [現行限制與後續方向](Current-Boundaries)。
 
 The normal SDR engineering path was accepted during development and the Phase 5 closeout ended open-ended optimization. This does not mean every original MPC-VR function or exceptional transition has been exhaustively tested. In particular, native HDR/DoVi and internal format transitions, settings-related legacy drain, legacy EOS and device failure remain separate validation obligations in the Phase 4/5 notes. GPU and Windows-native test coverage must be stated for the exact build being tested. No numerical improvement in subjective viewing quality or general GPU performance follows from the test pass counts.
 

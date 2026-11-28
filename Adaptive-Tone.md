@@ -4,19 +4,23 @@
 
 > Source baseline / 原始碼基準: [Edition 0.3.1 — `240ad48`](https://github.com/kannagi0303/MPC-VR-Edition/commit/240ad482f538b2ccaf4917d70d17c11f99c58f89).
 
+Analyze the original picture’s tonal distribution and build a restrained monotone curve. A shot anchor keeps the curve stable so everyday composition changes do not continually trigger new exposure-like adjustments.
+
+分析來源影像的影調分布並建立節制的單調曲線。以鏡頭錨點維持曲線穩定，避免一般構圖變化反覆觸發類似自動曝光的調整。
+
 ## 18.1 Perceived contrast and preferred tone / 對比感知與偏好影調
 
 Adaptive Tone follows the preference-oriented design described in [Color Science](Color-Science). It changes the distribution of dark, middle and bright tones when the source provides suitable evidence. The goal is a more pleasing image, not to reconstruct the actual scene illumination or to force every picture to the same brightness.
 
 Peli (1990) showed why contrast in a complex image cannot be adequately described by one global contrast number. Local luminance and spatial frequency are important to perceived contrast [1]. Haun and Peli (2013) found that darker low-luminance regions influenced the judged contrast of photographic images [2]. Delahunt et al. (2005) examined preference as a function of photographic tone characteristics, including the influence of face content [3]. More recent work on individual contrast preferences also shows why one fixed adjustment should not be assumed to suit everyone [4].
 
-These studies motivate content-dependent and adjustable tone processing. They do not provide Edition's numeric thresholds or prove that its curve improves every image. Edition uses a global shot-dependent curve as a low-cost engineering approximation; it does not implement Peli's spatial-frequency model, face recognition, or a complete model of visual adaptation.
+These studies motivate content-dependent tone processing and adjustable strength. Edition translates that direction into a low-cost global, shot-dependent curve. Its numeric thresholds are engineering choices; spatial-frequency modeling, face recognition and full visual adaptation are outside this implementation.
 
 自適應影調延續 [色彩科學](Color-Science) 中以偏好為目標的設計。當來源提供適合的證據時，調整暗部、中間調與亮部的分布。目的在於使影像更加討喜，而不是重建真實場景照明，或強制每張影像具有相同亮度。
 
 Peli（1990）說明複雜影像中的對比無法由單一全域數值充分描述，局部亮度及空間頻率對對比感知相當重要 [1]。Haun 與 Peli（2013）發現較暗的低亮度區域會影響人們對照片整體對比的判斷 [2]。Delahunt 等人（2005）研究照片影調特徵與觀看偏好之間的關係，包括臉部內容的影響 [3]。較近期的個人對比偏好研究也說明，不應假設單一固定調整適合所有觀看者 [4]。
 
-這些研究提供依內容調整、保留使用者控制的理論背景，但沒有提供 Edition 的數值門檻，也不證明其曲線可以改善所有影像。Edition 採用依鏡頭建立的全域曲線作為低成本工程近似，並未實作 Peli 的空間頻率模型、臉部辨識或完整的視覺適應模型。
+這些研究支持依內容調整影調及提供強度控制的方向。Edition 將此方向轉化為低成本的鏡頭全域曲線；數值門檻為工程選擇，空間頻率模型、臉部辨識與完整視覺適應不在此實作範圍。
 
 ## 18.2 A separate operation from color grading / 與色彩調色分離的處理
 
@@ -146,6 +150,12 @@ $$
 An empty set adds no constraint. Every piecewise-linear segment then has a slope between 0.65 and 1.60. This limits local *code-value* contrast compression and expansion along the tone axis; it is not a spatially local contrast filter and does not guarantee the same perceived contrast change. The curve preserves endpoints and ordering without a hard black/white stretch.
 
 空集合不增加限制。每個分段線性區間的斜率因此限制在 0.65 至 1.60 之間。這限制影調軸上局部*編碼數值*的對比壓縮及擴張，並非空間局部對比濾波器，也不保證相同的感知對比變化。曲線保留端點與順序，不進行硬性的黑白拉伸。
+
+![The sample calculation shows a continuous adjustment that retains both endpoints and the prescribed slope bounds.](./assets/adaptive-tone-curve.png)
+
+*The sample calculation shows a continuous adjustment that retains both endpoints and the prescribed slope bounds.*
+
+*計算範例顯示連續調整如何保留兩個端點及指定斜率限制。*
 
 ## 18.6 Shot anchor and temporal continuity / 鏡頭錨點與時序連續性
 

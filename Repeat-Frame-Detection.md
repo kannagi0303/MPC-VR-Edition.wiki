@@ -4,6 +4,10 @@
 
 > Source baseline / 原始碼基準: [Edition 0.3.1 — `240ad48`](https://github.com/kannagi0303/MPC-VR-Edition/commit/240ad482f538b2ccaf4917d70d17c11f99c58f89).
 
+A repeated decoded sample can increase the reported frame rate without adding a new moment of motion. Detecting repeats helps Edition reconstruct a useful content cadence and avoid spending generation work on the wrong intervals.
+
+重複解碼樣本可能提高顯示幀率，卻沒有增加新的運動時刻。辨識重複畫格有助於恢復有效內容節奏，避免將生成運算花在不合適的間隔。
+
 ## 7.1 Why detect repeated frames? / 為什麼辨識重複畫格？
 
 One reason I added repeat frame detection was that a video may be edited from material recorded at different frame rates. The publisher may export all of these clips at a single frame rate. The reported frame rate then no longer describes how often the image content actually changes.
@@ -34,6 +38,12 @@ This is an illustrative 24-in-30 repeat pattern, not a required conversion phase
 
 這是 24-in-30 重複節奏的示意，並非固定的轉換相位或實測片源。本例中保留的 D 與 E 之間相隔兩倍的標稱樣本間隔。僅從補幀中排除重複的 D，並不會自動使所有保留畫格的呈現間隔相等。
 
+![The repeated D occupies a decoded sample but adds no new motion instant.](./assets/repeat-content-cadence.png)
+
+*The repeated D occupies a decoded sample but adds no new motion instant.*
+
+*重複的 D 占用一個解碼樣本，但沒有增加新的運動時刻。*
+
 ## 7.3 Real-world video and streams / 實際影片與串流
 
 In practice, the problem is not limited to mixed-rate editing. Live streams can change their frame rate, and a recording of a stream can contain irregular timing, repeated pictures or missing pictures after a delivery problem. This is why I do not want the viewer to have to identify the original frame rate or manually select a repeat pattern.
@@ -52,9 +62,9 @@ These situations need different handling. A repeated decoded picture is evidence
 | Missing picture or discontinuity / 遺失畫格或不連續 | Gap or discontinuity / 間隔或不連續 | Do not assume the missing content / 不假定遺失的內容 |
 | Intentional still / 刻意靜止 | Long run of similar pictures / 長時間相似畫面 | Keep presenting the held picture / 持續呈現靜止畫面 |
 
-The table describes the design problem, not a claim that Edition can identify the cause of every streaming fault. DirectShow provides sample timestamps on a shared stream timeline; Edition works with the decoded samples it receives rather than trying to diagnose the network or reconstruct a publisher's edit history.
+The table identifies cases that influence the decoded timeline. DirectShow provides sample timestamps on a shared stream timeline; Edition works with the decoded samples it receives rather than trying to diagnose the network or reconstruct a publisher's edit history.
 
-上表說明設計問題，並非宣稱 Edition 能辨認所有串流異常的成因。DirectShow 提供共用串流時間軸上的樣本時間戳；Edition 處理實際接收到的解碼樣本，而不是診斷網路或還原發行商的剪接歷史。
+上表列出影響解碼時間軸的各種情況。DirectShow 提供共用串流時間軸上的樣本時間戳；Edition 處理實際接收到的解碼樣本，而不是診斷網路或還原發行商的剪接歷史。
 
 ## 7.4 Difference metrics / 差異指標
 

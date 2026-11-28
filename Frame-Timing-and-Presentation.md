@@ -4,13 +4,17 @@
 
 > Source baseline / 原始碼基準: [Edition 0.3.1 — `240ad48`](https://github.com/kannagi0303/MPC-VR-Edition/commit/240ad482f538b2ccaf4917d70d17c11f99c58f89).
 
+Smooth playback requires more than a high frame count. Edition uses source timestamps and display timing to select output slots, protects eligible originals, and uses buffered work to meet presentation deadlines.
+
+流暢播放不只是提高幀數。Edition 依來源時間戳與顯示時序選擇輸出時槽，保護符合條件的原幀，並利用緩衝處理滿足呈現期限。
+
 ## 4.1 Motion perception / 運動感知
 
-When I evaluate playback smoothness, I mainly watch camera pans. During a pan, edges and textures move across a large part of the image. Uneven movement is easier for me to notice there than in an FPS counter. This is my primary visual test, not a claim that pans are the only important type of motion.
+When I evaluate playback smoothness, I mainly watch camera pans. During a pan, edges and textures move across a large part of the image. Uneven movement is easier for me to notice there than in an FPS counter. Camera pans are therefore my primary visual test.
 
 Human vision is sensitive to both spatial and temporal changes. Watson, Ahumada and Farrell's [window of visibility model](https://opg.optica.org/josaa/abstract.cfm?uri=josaa-3-3-300) relates the visibility of sampling artifacts to motion speed, image detail and the observer's visual sensitivity. A [psychophysical study of judder](https://journal.smpte.org/periodicals/SMPTE%20Motion%20Imaging%20Journal/124/7/21/) further investigates the perception of uneven motion. These studies provide a background for using pans as a practical test; they do not establish a universal required frame rate.
 
-當我評估播放流暢度時，主要觀看鏡頭平移。在平移過程中，邊緣與紋理會橫跨畫面大部分區域移動。相較於 FPS 計數器，我更容易從這種畫面察覺不均勻的運動。這是我主要的視覺測試方式，並非認為只有平移運動才重要。
+當我評估播放流暢度時，主要觀看鏡頭平移。在平移過程中，邊緣與紋理會橫跨畫面大部分區域移動。相較於 FPS 計數器，我更容易從這種畫面察覺不均勻的運動。因此鏡頭平移是我主要的視覺測試方式。
 
 人類視覺對空間與時間上的變化都具有感知能力。Watson、Ahumada 與 Farrell 提出的[可見性視窗模型](https://opg.optica.org/josaa/abstract.cfm?uri=josaa-3-3-300)，將取樣失真的可見程度與移動速度、影像細節及觀察者的視覺敏感度連結。[Judder 心理物理研究](https://journal.smpte.org/periodicals/SMPTE%20Motion%20Imaging%20Journal/124/7/21/) 進一步探討不平順運動的感知。這些研究為使用鏡頭平移進行實際測試提供理論背景，但沒有定義通用的必要幀率。
 
@@ -32,6 +36,12 @@ Even if the average FPS is the same, unequal presentation intervals can make mov
 This is an abstract timing example, not a fixed 60 Hz refresh sequence. On a fixed-refresh display, missed refreshes or repeated pictures can also make apparent motion uneven.
 
 這是抽象時序範例，而非固定 60 Hz 刷新序列。在固定刷新率的顯示器上，錯過刷新或重複畫格也可能使感知運動不均勻。
+
+![At the same average cadence, uneven intervals produce irregular motion steps.](./assets/motion-spacing.png)
+
+*At the same average cadence, uneven intervals produce irregular motion steps.*
+
+*即使平均節奏相同，不均勻的間隔也會造成不規則的運動步進。*
 
 ## 4.2 Three different rates / 三種不同頻率
 
@@ -104,6 +114,12 @@ O 代表原始畫格，G 代表可能生成的畫格。這是概念時槽序列�
 
 `AutoDisplaySlots()` 會拒絕未知或無效時序，包括時間戳逆序或超過四分之一秒限制的間隔。其回傳值為時槽預算；Runtime 限制與實際生成決策由呼叫端負責。
 
+![The shared timing epoch produces alternating three- and two-slot intervals in the idealized example.](./assets/cadence-24-to-60.png)
+
+*The shared timing epoch produces alternating three- and two-slot intervals in the idealized example.*
+
+*共用時序 Epoch 在理想化範例中形成三、二時槽交替的間隔。*
+
 ## 4.5 Repeat frames and retained originals / 重複畫格與保留原始畫格
 
 Generated frames may contain reconstruction errors, such as distorted edges or incorrect details. I give original pictures priority because they retain the decoded source information instead of relying on an additional interpolation step. I think of them as visual anchors, somewhat like I-frames in MPEG video coding. When work must be reduced, my preference is to give up generated pictures first.
@@ -152,11 +168,11 @@ This diagram separates production readiness from presentation eligibility. A rea
 
 I regard small, repeated instabilities as potential risks. They may accumulate until playback can no longer recover smoothly. If the buffer repeatedly loses its reserve under otherwise sustainable load, I prefer to investigate the underlying flow rather than simply hide the symptom with a larger buffer or a faster refill rule.
 
-A buffer is not a guarantee of stability. A simple model of the ready video reserve is the following, where $B$ is available duration, $P$ is newly completed playable duration and $C$ is consumed duration over the same observation interval. This is an explanatory model, not the renderer's exact buffer accounting function.
+A buffer is not a guarantee of stability. A simple model of the ready video reserve is the following, where $B$ is available duration, $P$ is newly completed playable duration and $C$ is consumed duration over the same observation interval. For the actual accounting rules, see [Lookahead and Video Buffer](Lookahead-and-Video-Buffer).
 
 我將微小且反覆出現的不穩定視為潛在風險。它們可能逐漸累積，最後使播放無法平順復原。如果在原本可負擔的運算負載下，緩衝反覆失去儲備，我傾向調查根本流程，而不是只用更大的緩衝或更快的回填策略掩蓋現象。
 
-緩衝並不保證穩定。以下是簡化的就緒影片儲備模型，其中 $B$ 為可用時長、$P$ 為新完成且可播放的時長，$C$ 為同一觀察期間所消耗的時長。這是解釋用模型，而非渲染器的實際緩衝計算函式。
+緩衝並不保證穩定。以下是簡化的就緒影片儲備模型，其中 $B$ 為可用時長、$P$ 為新完成且可播放的時長，$C$ 為同一觀察期間所消耗的時長。實際緩衝計算規則請參閱 [前瞻處理與影片緩衝](Lookahead-and-Video-Buffer)。
 
 $$B_{k+1}=\max(0,B_k+P_k-C_k)$$
 
@@ -167,6 +183,12 @@ In `CompletedAdmissionBlock()`, the renderer checks the graph clock, queue limit
 如果生產持續落後於消耗，增加初始儲備只會延後耗盡。短暫波動則可能是正常現象，尤其是在啟動、換片、Seek 或 GPU 高負載時。緩衝數值變動本身不能證明程式存在錯誤或即將崩潰。
 
 在 `CompletedAdmissionBlock()` 中，渲染器檢查 Graph 時鐘、佇列上限、允許的前瞻範圍、呈現期限、GPU Fence、記憶體預算與 MFG Bank 可用性。這些限制有助於區分真正就緒的工作與僅已提交至 GPU 的工作。復原仍須遵守資源安全限制。
+
+![A persistent producer deficit drains a finite reserve; larger capacity merely delays depletion.](./assets/buffer-producer-deficit.png)
+
+*A persistent producer deficit drains a finite reserve; larger capacity merely delays depletion.*
+
+*持續的生產不足會耗盡有限儲備；較大容量只會延後耗盡。*
 
 ## 4.8 Lookahead for temporal stability / 用於時序穩定的前瞻處理
 

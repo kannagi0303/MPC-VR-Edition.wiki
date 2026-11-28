@@ -4,9 +4,9 @@
 
 > Source baseline / 原始碼基準: [Edition 0.3.1 — `240ad48`](https://github.com/kannagi0303/MPC-VR-Edition/commit/240ad482f538b2ccaf4917d70d17c11f99c58f89).
 
-This page maps the technologies used in the renderer to their source areas and research topics. It also links the completed detailed technical chapters. The research references here describe the corresponding external technology or background; they are not a claim that every cited method was copied into Edition.
+Use this map to move from a technology to its research basis, design chapter and source code. For the system-level reading path, see [Architecture and Design Overview](Architecture-and-Design-Overview).
 
-本頁將渲染器採用的技術對應至原始碼領域與研究主題，也連結已完成的詳細技術章節。此處的研究參考描述相關外部技術或背景，不代表所列方法皆直接實作於 Edition。
+使用本頁由技術查找研究依據、設計章節與原始碼。整體系統閱讀路徑見 [架構與設計總覽](Architecture-and-Design-Overview)。
 
 ## A. Upstream foundation / 原版基礎
 
