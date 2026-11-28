@@ -15,6 +15,12 @@
 - [07. Repeat Frame Detection](Repeat-Frame-Detection)
 - [08. Super Resolution and DLAA](Super-Resolution-and-DLAA)
 
+### Depth / 深度研究
+
+- [09. Depth Estimation](Depth-Estimation)
+- [10. Temporal Depth Processing](Temporal-Depth-Processing)
+- [11. Native DirectML Integration](Native-DirectML-Integration)
+
 ### Research / 研究
 
 - [Technology Map / 技術索引](Technology-Map)

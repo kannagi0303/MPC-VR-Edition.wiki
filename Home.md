@@ -21,9 +21,9 @@ This wiki covers the technologies, implementation, and design decisions of MPC V
 
 ## Depth / 深度研究
 
-- Depth Estimation / 深度估計
-- Temporal Depth Processing / 時序深度處理
-- Native DirectML Integration / 原生 DirectML 整合
+- [09. Depth Estimation / 深度估計](Depth-Estimation)
+- [10. Temporal Depth Processing / 時序深度處理](Temporal-Depth-Processing)
+- [11. Native DirectML Integration / 原生 DirectML 整合](Native-DirectML-Integration)
 
 ## Color Science / 色彩科學
 

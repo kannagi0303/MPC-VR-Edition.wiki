@@ -16,15 +16,33 @@ Here $(u,v)$ is a current-to-previous displacement in pixel units. Changes in il
 
 其中 $(u,v)$ 是以像素為單位的當前至前一畫格位移。光照變化、遮擋及重複紋理都可能使對應關係不明確。
 
-## 6.2 NVIDIA Optical Flow Accelerator / NVIDIA 光流加速器
+## 6.2 Why hardware optical flow? / 為什麼選擇硬體光流？
+
+I give priority to dedicated hardware acceleration where it is suitable. Optical flow is only one part of Edition's processing pipeline. The GPU must also have enough resources for video processing, reconstruction, frame generation, and presentation. This becomes especially important when handling high-resolution, high-frame-rate video such as 4K 60 fps.
+
+My goal is not to reconstruct the exact motion of every object. I accept some estimation errors when the result is useful for frame generation and supporting analysis. A more accurate method is not necessarily a better choice if its cost reduces the stability or responsiveness of the complete renderer.
+
+我會優先選擇適合用途的專用硬體加速。光流只是 Edition 處理管線的一部分，GPU 還必須保留足夠的資源進行影片處理、影像重建、補幀及呈現。當處理 4K 60 fps 等高解析度、高幀率影片時，這一點尤其重要。
+
+我的目標並不是準確還原每個物體的真實運動。只要估計結果能有效服務補幀與輔助分析，我可以接受一定程度的誤差。如果更精準的方法所增加的成本降低了整套渲染器的穩定性或操作反應速度，它就不一定是更適合的選擇。
+
+NVIDIA's [NVOFA Application Note](https://docs.nvidia.com/video-technologies/optical-flow-sdk/nvofa-application-note/index.html) describes a dedicated optical flow engine that operates independently of the graphics and CUDA cores. This makes it attractive for a renderer that also uses shaders and neural inference. However, preparing input textures, expanding the vector grid, transferring resources and synchronizing work still consume GPU resources. Hardware acceleration does not make the entire operation free.
+
+NVIDIA 的 [NVOFA Application Note](https://docs.nvidia.com/video-technologies/optical-flow-sdk/nvofa-application-note/index.html) 說明光流專用引擎獨立於圖形與 CUDA 核心運作。對同時使用 Shader 與神經網路推論的渲染器而言，這是一項具有吸引力的特性。不過，輸入 Texture 準備、向量網格展開、資源交換及同步仍會消耗 GPU 資源。硬體加速並不代表整個運算流程沒有成本。
+
+For illustration, a 3840×2160 image contains 8,294,400 pixels. At 60 fps it contains about 498 million pixel samples per second. This is a measure of the input scale, not an estimate of FLOPS or actual optical flow throughput. A 4×4 flow grid contains 518,400 vectors per 4K frame pair, one sixteenth of the number of pixel positions. Edition may use a different working resolution depending on the route.
+
+以 3840×2160 為例，每張影像含 8,294,400 個像素，60 fps 約相當於每秒 4.98 億個像素樣本。這是輸入規模的示意，而非 FLOPS 或實際光流吞吐量的估計。4×4 光流網格在一組 4K 畫格中包含 518,400 個向量，為像素位置數量的十六分之一。Edition 的實際工作解析度依處理路徑而異。
+
+## 6.3 NVIDIA Optical Flow Accelerator / NVIDIA 光流加速器
 
 `CDlssOpticalFlow` opens the D3D11 NVOFA interface, queries supported grid sizes, and selects a supported grid. It uses two grayscale textures (`R8_UNORM`) in alternation. The output motion grid uses `R16G16_SINT`; each component is converted from fixed-point to pixel units by dividing by 32. The first image alone cannot produce flow.
 
-The wrapper can request forward and backward flow and matching cost. If bidirectional initialization fails it retries with forward flow. Temporal hints can be disabled or reset. Actual GPU capabilities determine the available options.
+The wrapper can request forward and backward flow and matching cost. The default grid request is 4×4; supported grid sizes and fallback choices depend on hardware capabilities. If bidirectional initialization fails it retries with forward flow. Temporal hints can be disabled or reset. Actual GPU capabilities determine the available options.
 
 `CDlssOpticalFlow` 開啟 D3D11 NVOFA 介面，查詢支援的網格尺寸並選擇可用網格。它交替使用兩張灰階 Texture（`R8_UNORM`）。輸出運動網格使用 `R16G16_SINT`，每個分量除以 32 將定點數轉為像素位移。只有第一張影像時無法產生光流。
 
-Wrapper 可請求雙向光流及匹配成本；雙向初始化失敗時改用單向光流重試。時序提示可停用或重置。實際可用選項依 GPU 能力而定。
+Wrapper 可請求雙向光流及匹配成本。預設請求 4×4 網格，支援尺寸與回退選擇依硬體能力而定；雙向初始化失敗時改用單向光流重試。時序提示可停用或重置。實際可用選項依 GPU 能力而定。
 
 ```mermaid
 flowchart TD
@@ -35,17 +53,17 @@ flowchart TD
     O -.-> R[Optional reverse flow and cost]
 ```
 
-## 6.3 MFG and SR use different motion policies / MFG 與 SR 的運動策略不同
+## 6.4 MFG and SR use different motion policies / MFG 與 SR 的運動策略不同
 
-MFG explicitly requests forward-only flow without cost. Its motion shader expands the flow grid and can mask vectors outside the active picture. Letterbox detection can restrict the active area after confirmation. SR can use reverse-flow validation, cost-aware validation and a separate edge-aware expansion shader for the 4×4 grid, if the required resources are available.
+MFG explicitly requests forward-only flow without cost. Its motion shader reads the vector for the corresponding grid cell and can mask vectors outside the active picture. Letterbox detection can restrict the active area after confirmation. SR can use reverse-flow validation, cost-aware validation and a separate edge-aware expansion shader for the 4×4 grid, if the required resources are available.
 
 These are different sessions. Sharing a depth resource does not mean SR and MFG always reuse the same optical-flow evaluation.
 
-MFG 明確請求單向光流且不使用匹配成本。其運動 Shader 展開光流網格，並可遮蔽有效畫面範圍外的向量。黑邊偵測可在確認後限制有效範圍。SR 在所需資源可用時可採用反向光流驗證、成本感知驗證及針對 4×4 網格的獨立邊緣感知展開 Shader。
+MFG 明確請求單向光流且不使用匹配成本。其運動 Shader 讀取對應網格的向量，並可遮蔽有效畫面範圍外的向量。黑邊偵測可在確認後限制有效範圍。SR 在所需資源可用時可採用反向光流驗證、成本感知驗證及針對 4×4 網格的獨立邊緣感知展開 Shader。
 
 兩者是不同的 Session。共用深度資源並不表示 SR 與 MFG 永遠共用同一次光流推論。
 
-## 6.4 Forward-backward consistency / 雙向一致性
+## 6.5 Forward-backward consistency / 雙向一致性
 
 The SR validation shader follows the estimated vector to the previous picture and tests whether the reverse vector returns to the starting point. The residual is the length of the sum of the two vectors. The basic acceptance threshold in the code increases with motion magnitude.
 
@@ -57,7 +75,7 @@ An out-of-bounds or inconsistent vector is replaced by zero. The cost-aware refi
 
 超出畫面範圍或不一致的向量會以零向量取代。成本感知細化可針對高匹配成本的網格將門檻最多收緊 20%。成本屬於匹配啟發式指標，不是經校正的遮擋機率。零向量也不是明確的神經網路可信度遮罩。
 
-## 6.5 Edge-aware expansion / 邊緣感知展開
+## 6.6 Edge-aware expansion / 邊緣感知展開
 
 `SrMotionRefine.h` expands a 4×4 block grid into a dense motion texture. It starts with bilinear weights at grid centers, rejects neighbors whose motion differs too much from the center, then normalizes the remaining weights. This avoids averaging unrelated motion across an estimated motion boundary. It is spatial interpolation, not temporal smoothing of the reconstructed image.
 
@@ -69,6 +87,64 @@ When no useful weight remains, the center vector is retained. This improves cont
 
 沒有可用權重時保留中心向量。此方法改善運動不連續處的控制，但無法保證每個邊緣均有正確對應。
 
+## 6.7 Supporting analysis and scene changes / 輔助分析與場景切換
+
+Motion estimation can also support decisions about temporal continuity. A quiet image should not be assumed to be identical to the preceding image, and a large motion vector alone is not evidence of a scene cut. Camera pans and moving objects can also produce large vectors.
+
+In the current implementation, an optional low-motion path uses `FlowMotionCheck` to reduce the existing forward flow into a small set of motion statistics. It checks active-picture cells and returns one of three states: Quiet, Active or Unknown. It can veto low-motion savings when motion is detected. The reduction runs on the GPU, with a nonblocking CPU readback of three counters; a missing result remains Unknown rather than being interpreted as no motion.
+
+運動估計也可以輔助時序連續性的判斷。低運動畫面不應被視為與前一張畫面完全相同，而較大的運動向量本身也不足以證明發生切鏡。攝影機平移及物體移動也可能產生較大的向量。
+
+現行實作中，選用的低運動路徑利用 `FlowMotionCheck` 將既有單向光流歸約為少量運動統計，檢查有效畫面內的網格，並傳回 Quiet、Active 或 Unknown 三種狀態。偵測到運動時可否決低運動節省策略。歸約在 GPU 上執行，CPU 以非阻塞方式讀取三個計數值；缺少結果時維持 Unknown，不解讀為沒有運動。
+
+| Condition / 條件 | Current implementation / 現行實作 |
+| --- | --- |
+| Moving cell / 移動網格 | Motion magnitude ≥ 1 pixel / 運動幅度至少 1 像素 |
+| Adjacent strong motion / 相鄰強運動 | A cell and its right or lower neighbor each move ≥ 4 pixels / 網格及右側或下方相鄰網格各自移動至少 4 像素 |
+| Active / 有運動 | At least 10% of covered cells are moving, or adjacent strong motion exists / 至少 10% 有效網格移動，或存在相鄰強運動 |
+| Unknown / 未知 | No matching available result or no covered cells / 無相符可用結果或有效網格 |
+| Quiet / 低運動 | A valid result does not satisfy Active / 有效結果不符合 Active 條件 |
+
+These are Edition's heuristic thresholds, not universal visual perception thresholds. The adjacent-cell test compares motion magnitudes, not vector directions. The low-motion saving policy is optional and also requires compatible decoded-frame analysis and timing.
+
+Scene cuts are primarily identified through decoded-picture differences in the MFG route. SR also has a separate small-thumbnail scene detector. A confirmed decoded cut can reset MFG history and notify the depth and color stages under the corresponding conditions. Optical flow is a useful supporting signal in temporal analysis, but Edition does not use it as the sole scene-cut classifier. See [Repeat Frame Detection](Repeat-Frame-Detection) for the decoded-picture comparison.
+
+這些是 Edition 的啟發式門檻，而非通用視覺感知門檻。相鄰網格測試比較運動幅度，而非向量方向。低運動節省策略是選用路徑，亦須符合解碼畫格分析及時序條件。
+
+MFG 路徑主要透過解碼畫面差異判斷切鏡，SR 也有獨立的小型縮圖場景偵測器。確認的解碼畫面切鏡可在符合對應條件時重置 MFG 歷史，並通知深度及色彩階段。光流是時序分析的有用輔助訊號，但 Edition 並不將其作為唯一的切鏡分類器。解碼畫面比較請參閱 [Repeat Frame Detection](Repeat-Frame-Detection)。
+
+```mermaid
+flowchart TD
+    A[Decoded frame pair] --> D[Picture difference]
+    A --> F[Hardware optical flow]
+    F --> M[MFG motion input]
+    F --> Q[Optional motion statistics]
+    D --> C[Scene-cut classification]
+    D --> L[Optional low-motion policy]
+    Q --> L
+    C --> H[History reset and notifications]
+```
+
+## 6.8 Seeing the analysis / 讓分析結果可見
+
+I added the optical flow display for two reasons. It helps me debug the motion input, and it also allows users to see that the renderer is actively analyzing the video rather than treating frame generation as an invisible process.
+
+`DrawMfgMotion()` draws an overlay from the matching MFG motion resource when it is available. It samples vectors at 32-pixel intervals in output coordinates, scales them from the work-picture coordinate system, and limits their displayed lengths for readability. The drawing is restricted to the active picture. It is a visualization of processed motion, not a measurement of true object movement or an accuracy score. It also does not show the SR session's distinct motion field.
+
+我加入光流顯示有兩個原因：一方面協助我對運動輸入進行除錯，另一方面也讓使用者看到渲染器實際正在分析影片，而不只是把補幀視為不可見的處理過程。
+
+`DrawMfgMotion()` 在相符的 MFG 運動資源可用時繪製疊加圖層。它以輸出座標中每 32 像素的間距取樣向量，將工作畫面座標的向量轉換至輸出尺度，並限制顯示長度以維持可讀性。繪製範圍限於有效畫面。這是處理後運動資訊的視覺化，而非物體真實運動的量測或準確度評分，也不是 SR Session 的獨立運動場。
+
+## 6.9 Limitations and design trade-offs / 限制與設計取捨
+
+Optical flow may be inaccurate at occlusions, flat areas, repeated textures and changing illumination. The validation and filtering described above are intended to keep estimates useful, not to recover exact geometry or identify every object. The SR-specific refinements are not a promise that MFG receives the same validated field.
+
+For Edition, the important question is whether the motion input helps the complete playback system achieve a good balance of smoothness, image quality and resource use. Further refinement is worthwhile when its benefit justifies its cost. It is not necessary to maximize optical flow accuracy as a separate goal.
+
+光流在遮擋、平坦區域、重複紋理及光照變化時可能不準確。上述驗證與過濾方法旨在維持估計結果的可用性，而不是還原精確幾何或辨識每個物體。SR 專用的細化也不代表 MFG 會取得相同的驗證後運動場。
+
+對 Edition 而言，重要的是運動輸入能否協助整套播放系統在流暢度、影像品質及資源使用之間取得良好平衡。當改善效益值得其成本時，進一步細化才有價值；不必將光流準確度最大化當成獨立目標。
+
 ## Source code / 原始碼
 
 - [DlssOpticalFlow.cpp](https://github.com/kannagi0303/MPC-VR-Edition/blob/240ad482f538b2ccaf4917d70d17c11f99c58f89/Source/DLSS/DlssOpticalFlow.cpp) — D3D11 NVOFA wrapper / D3D11 光流介面。
@@ -77,11 +153,16 @@ When no useful weight remains, the center vector is retained. This improves cont
 - [DlssSR.cpp](https://github.com/kannagi0303/MPC-VR-Edition/blob/240ad482f538b2ccaf4917d70d17c11f99c58f89/Source/DLSS/DlssSR.cpp) — SR flow selection and history / SR 光流選擇與歷史。
 - [Session.cpp](https://github.com/kannagi0303/MPC-VR-Edition/blob/240ad482f538b2ccaf4917d70d17c11f99c58f89/Source/Mfg/Session.cpp) — MFG forward flow / MFG 單向光流。
 
+- [FlowMotionCheck.cpp](https://github.com/kannagi0303/MPC-VR-Edition/blob/240ad482f538b2ccaf4917d70d17c11f99c58f89/Source/Mfg/FlowMotionCheck.cpp) — Optional motion statistics / 選用運動統計。
+- [DX11VideoProcessorMfg.cpp](https://github.com/kannagi0303/MPC-VR-Edition/blob/240ad482f538b2ccaf4917d70d17c11f99c58f89/Source/DX11VideoProcessorMfg.cpp) — Motion veto and scene-cut handling / 運動否決及切鏡處理。
+- [DX11DepthOverlay.cpp](https://github.com/kannagi0303/MPC-VR-Edition/blob/240ad482f538b2ccaf4917d70d17c11f99c58f89/Source/Edition/DX11DepthOverlay.cpp) — MFG motion visualization / MFG 運動視覺化。
+
 ## References / 參考資料
 
-- [NVIDIA — Optical Flow SDK](https://developer.nvidia.com/optical-flow-sdk)
+- [NVIDIA — Optical Flow SDK](https://developer.nvidia.com/opticalflow-sdk)
 - [NVIDIA — NVOFA Programming Guide](https://docs.nvidia.com/video-technologies/optical-flow-sdk/nvofa-programming-guide/index.html)
-- [NVIDIA — What’s New in Optical Flow SDK 3.0](https://developer.nvidia.com/blog/?p=34322)
+- [NVIDIA — NVOFA Application Note](https://docs.nvidia.com/video-technologies/optical-flow-sdk/nvofa-application-note/index.html) — Hardware capabilities and performance context / 硬體能力及效能背景。
+- [NVIDIA — An Introduction to the NVIDIA Optical Flow SDK](https://developer.nvidia.com/blog/an-introduction-to-the-nvidia-optical-flow-sdk/) — Dedicated hardware and post-processing / 專用硬體及後處理。
 
 Previous / 上一章: [05. Frame Generation](Frame-Generation)
 
