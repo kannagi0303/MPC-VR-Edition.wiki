@@ -23,6 +23,8 @@ See / 另見: [MPC Video Renderer Architecture](MPC-Video-Renderer-Architecture)
 
 ### Super Resolution / 超解析度
 
+[08. Super Resolution and DLAA](Super-Resolution-and-DLAA)
+
 External technology: NVIDIA DLSS SR, DLAA and RTX Video Super Resolution. Edition adapts the DLSS integration to decoded video, including source resolution eligibility, input preparation, history, optional depth, and processing order. RTX VSR already exists in the original renderer; Edition adds integration with its expanded processing routes.
 
 外部技術為 NVIDIA DLSS SR、DLAA 與 RTX Video Super Resolution。Edition 將 DLSS 整合至已解碼影片，包含來源解析度條件、輸入準備、歷史資訊、選用深度及處理順序。RTX VSR 已存在於原版，Edition 增加其與擴充處理路徑的整合。
@@ -32,6 +34,8 @@ External technology: NVIDIA DLSS SR, DLAA and RTX Video Super Resolution. Editio
 - Detailed chapter topics / 詳細章節主題: temporal reconstruction, motion input, DLAA, input precision, pre/post-MFG order / 時序重建、運動輸入、DLAA、輸入精度及補幀前後順序。
 
 ### Frame Generation and Optical Flow / 補幀與光流
+
+[05. Frame Generation](Frame-Generation) · [06. Optical Flow and Motion](Optical-Flow-and-Motion) · [07. Repeat Frame Detection](Repeat-Frame-Detection)
 
 External technology: NVIDIA DLSS MFG. Edition integrates the generation runtime with video-derived motion and depth inputs, timestamp-based cadence, and a presentation policy. Optical flow describes apparent motion between images; it is not the same as game-engine motion vectors with access to scene geometry.
 
@@ -49,9 +53,9 @@ See / 另見: [Frame Timing and Presentation](Frame-Timing-and-Presentation).
 
 External research: Apple's Depth Pro 2. The optional Edition resource uses Depth Pro 2-S, 352 × 192, W4 and upstream mixed FP16 precision. Edition connects the model output to supported consumers and manages its streaming state and frame identity. Model accuracy and the renderer's mapped depth values must be discussed separately.
 
-外部研究為 Apple Depth Pro 2。Edition 選用資源使用 Depth Pro 2-S、352 × 192、W4 與上游混合 FP16 精度。Edition 將模型輸出連接至支援的使用端，並管理串流狀態及畫格識別。模型精度與渲染器映射後的深度值必須分開討論。
-
 The depth resource is research-only under its model license and is disabled by default. W4 is a streaming window configuration, not a claim that the model sees four future frames. Renderer lookahead is a separate system.
+
+外部研究為 Apple Depth Pro 2。Edition 選用資源使用 Depth Pro 2-S、352 × 192、W4 與上游混合 FP16 精度。Edition 將模型輸出連接至支援的使用端，並管理串流狀態及畫格識別。模型精度與渲染器映射後的深度值必須分開討論。
 
 深度資源依模型授權僅供允許的研究用途，預設停用。W4 是串流視窗設定，不代表模型會看到四個未來畫格。渲染器前瞻處理屬於獨立系統。
 

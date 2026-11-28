@@ -34,9 +34,9 @@ This diagram describes route selection. Color enhancement, depth, overlays and p
 
 The video processor first needs a picture in a usable format. The original MPC-VR processing path provides color reconstruction, color-space conversion, cropping and other basic operations. For supported VR sources, `PrepareJvrFrame()` can produce a projected picture before the extended processing path. If projection fails, the decoded source remains available.
 
-影片處理器首先需要可使用格式的影像。原版 MPC-VR 路徑提供色度重建、色彩空間轉換、裁切及其他基本操作。對支援的 VR 來源，`PrepareJvrFrame()` 可在擴充處理路徑前產生投影畫面。若投影失敗，解碼來源仍可使用。
-
 Source resolution, processing resolution and presentation geometry are not always the same. The processing picture may be detached from the current window dimensions; presentation then applies the current window geometry. This is important during resizing because a window change should not automatically require all video analysis to restart.
+
+影片處理器首先需要可使用格式的影像。原版 MPC-VR 路徑提供色度重建、色彩空間轉換、裁切及其他基本操作。對支援的 VR 來源，`PrepareJvrFrame()` 可在擴充處理路徑前產生投影畫面。若投影失敗，解碼來源仍可使用。
 
 來源解析度、處理解析度與呈現幾何不一定相同。處理影像可與目前視窗尺寸分離，再由呈現端套用目前的視窗幾何。這對視窗縮放十分重要，因為視窗改變不應自動要求所有影片分析重新開始。
 
@@ -123,9 +123,9 @@ This is a workload illustration, not a GPU benchmark. Actual costs depend on mod
 
 The native-size MFG route is conservative. `RenderEditionVideo()` checks source dimensions, output geometry, rotation, flip, interlacing, HDR, post-scale steps and format compatibility. Post-MFG VSR requires a separate compatible video processor; if it cannot be initialized, the normal VSR-before-MFG route remains available.
 
-原生尺寸 MFG 路徑採保守設計。`RenderEditionVideo()` 檢查來源尺寸、輸出幾何、旋轉、翻轉、交錯掃描、HDR、縮放後處理階段及格式相容性。MFG 後 VSR 需要獨立且相容的 Video Processor；若無法初始化，仍可使用正常的 VSR-before-MFG 路徑。
-
 DLSS SR/DLAA has its own conditions in `CanDlssSRUpscale()`, including the source size limit, NVIDIA device, supported format and geometry, SDR, and a supported enlargement or 1:1 DLAA request. When the source already meets the display rate, MFG is bypassed without necessarily disabling SR, VSR or completed buffering.
+
+原生尺寸 MFG 路徑採保守設計。`RenderEditionVideo()` 檢查來源尺寸、輸出幾何、旋轉、翻轉、交錯掃描、HDR、縮放後處理階段及格式相容性。MFG 後 VSR 需要獨立且相容的 Video Processor；若無法初始化，仍可使用正常的 VSR-before-MFG 路徑。
 
 DLSS SR/DLAA 在 `CanDlssSRUpscale()` 中具有獨立條件，包括來源尺寸上限、NVIDIA 裝置、支援格式與幾何、SDR，以及符合條件的放大或 1:1 DLAA 要求。片源已達顯示刷新率時，MFG 會被略過，但不一定停用 SR、VSR 或完成畫格緩衝。
 
@@ -133,9 +133,9 @@ DLSS SR/DLAA 在 `CanDlssSRUpscale()` 中具有獨立條件，包括來源尺寸
 
 Prepared data should be reused only in the matching source domain. For example, the native original-frame SR path can reuse a prepared RGB input, but post-MFG SR has a different input picture and history. Reusing an incompatible texture simply to reduce GPU work could change image content or temporal behavior.
 
-已準備的資料只應在相符的來源領域中共用。例如原始畫格 SR 路徑可以共用提前準備的 RGB 輸入，但 MFG 後 SR 具有不同輸入影像及歷史資訊。僅為減少 GPU 運算而共用不相容 Texture，可能改變畫面內容或時序行為。
-
 The project also avoids a redundant full-picture copy in one restricted completed-color route: `TryAdoptCompletedColorOutput()` exchanges two private texture wrappers only when the full descriptors and ownership conditions match, and no published or fenced surface is involved. This is an example of removing work while preserving the processing result, not a general zero-copy guarantee.
+
+已準備的資料只應在相符的來源領域中共用。例如原始畫格 SR 路徑可以共用提前準備的 RGB 輸入，但 MFG 後 SR 具有不同輸入影像及歷史資訊。僅為減少 GPU 運算而共用不相容 Texture，可能改變畫面內容或時序行為。
 
 專案也在特定完成畫格色彩路徑中避免一次多餘的全畫面複製：`TryAdoptCompletedColorOutput()` 只在兩個私有 Texture Wrapper 的完整描述與所有權條件均相符、且不涉及已發布或受 Fence 保護表面時交換兩者。這是保留處理結果並減少運算的實例，而不是全面零複製的保證。
 

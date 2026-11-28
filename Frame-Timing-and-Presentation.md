@@ -8,9 +8,9 @@
 
 Source FPS, generated output FPS and display refresh rate describe different parts of playback. Source FPS describes the video samples, output FPS describes pictures prepared or presented by the renderer, and refresh rate describes display refresh cycles. A target rate is not the same as a measured presentation rate.
 
-來源 FPS、生成輸出 FPS 與顯示刷新率描述播放過程中的不同環節。來源 FPS 描述影片樣本頻率，輸出 FPS 描述渲染器準備或呈現的畫格頻率，刷新率則描述顯示更新週期。目標頻率不等於實際測得的呈現頻率。
-
 At 60 Hz, the nominal interval between display refreshes is:
+
+來源 FPS、生成輸出 FPS 與顯示刷新率描述播放過程中的不同環節。來源 FPS 描述影片樣本頻率，輸出 FPS 描述渲染器準備或呈現的畫格頻率，刷新率則描述顯示更新週期。目標頻率不等於實際測得的呈現頻率。
 
 在 60 Hz 顯示環境中，名義上的刷新時間間隔為：
 
@@ -24,9 +24,9 @@ A renderer can have more than one refresh interval of queued work. The interval 
 
 DirectShow sample times use 100 ns units. Presentation decisions must account for the graph reference clock, stream time, segment boundaries and source timing. Edition stores frame timestamps and uses them in generation and presentation planning rather than treating FPS as the only timing input.
 
-DirectShow 樣本時間以 100 ns 為單位。呈現決策須考慮 Graph 參考時鐘、串流時間、區段邊界及來源時序。Edition 保存畫格時間戳，將其用於生成與呈現規劃，而不是只以 FPS 作為時序輸入。
-
 The graph reference clock and stream time are related but not identical. Stream time is relative to the running graph's start reference; pause, seek and new segments require explicit state handling. The scheduler must not carry a stale timing assumption across an incompatible timeline change.
+
+DirectShow 樣本時間以 100 ns 為單位。呈現決策須考慮 Graph 參考時鐘、串流時間、區段邊界及來源時序。Edition 保存畫格時間戳，將其用於生成與呈現規劃，而不是只以 FPS 作為時序輸入。
 
 Graph 參考時鐘與串流時間彼此相關但並不相同。串流時間相對於 Graph 播放起始基準；暫停、Seek 及新區段須明確處理狀態。排程器不可將過期時序假設延續至不相容的時間軸變更。
 
@@ -34,9 +34,9 @@ Graph 參考時鐘與串流時間彼此相關但並不相同。串流時間相�
 
 A fixed multiplier is not sufficient when the source FPS and refresh rate do not have an integer ratio. For example, 24 fps on 60 Hz has an average of 2.5 display intervals per source interval. Independently rounding every source interval to three slots would not preserve that average.
 
-當來源 FPS 與刷新率不是整數比例時，固定倍率並不足夠。例如 24 fps 在 60 Hz 顯示器上，平均每個來源畫格間隔對應 2.5 個刷新間隔。將每個來源間隔各自四捨五入成三個時槽，無法維持該平均值。
-
 Edition implements a cumulative slot calculation in `AutoDisplaySlots()`. Let $t_i$ be a retained original PTS, $t_0$ the common epoch PTS and $f_d$ the display refresh rate. The source uses 100 ns ticks:
+
+當來源 FPS 與刷新率不是整數比例時，固定倍率並不足夠。例如 24 fps 在 60 Hz 顯示器上，平均每個來源畫格間隔對應 2.5 個刷新間隔。將每個來源間隔各自四捨五入成三個時槽，無法維持該平均值。
 
 Edition 在 `AutoDisplaySlots()` 中採用累積時槽計算。令 $t_i$ 為保留的原始畫格 PTS、$t_0$ 為共用 Epoch PTS、$f_d$ 為顯示刷新率。來源時間使用 100 ns 刻度：
 
@@ -65,9 +65,9 @@ flowchart LR
 
 O means an original picture; G means a possible generated picture. This is a conceptual slot sequence. Actual phase placement and submission also depend on valid PTS, runtime limits, available generated pictures and deadlines. Timestamp quantization can affect the exact phase of the alternation.
 
-O 代表原始畫格，G 代表可能生成的畫格。這是概念時槽序列。實際相位配置及提交仍取決於有效 PTS、Runtime 限制、可用生成畫格及呈現期限。時間戳量化也可能影響交替節奏的確切相位。
-
 `AutoDisplaySlots()` rejects unknown or invalid timing, including reversed timestamps or intervals above its quarter-second limit. Its return value is a budget; the caller is responsible for runtime limits and actual generation decisions.
+
+O 代表原始畫格，G 代表可能生成的畫格。這是概念時槽序列。實際相位配置及提交仍取決於有效 PTS、Runtime 限制、可用生成畫格及呈現期限。時間戳量化也可能影響交替節奏的確切相位。
 
 `AutoDisplaySlots()` 會拒絕未知或無效時序，包括時間戳逆序或超過四分之一秒限制的間隔。其回傳值為時槽預算；Runtime 限制與實際生成決策由呼叫端負責。
 
@@ -75,13 +75,13 @@ O 代表原始畫格，G 代表可能生成的畫格。這是概念時槽序列�
 
 A nominal 30 fps stream can contain repeated pictures from a lower-rate source. Simply interpolating every decoded pair may reproduce the repeated-picture cadence. Edition includes decoded-frame comparison and repeat timing policies. `RepeatFitsDisplayBudget()` estimates whether a retained source span can fit the available generation budget; with variable frame rate, the eventual generation count depends on the next actual PTS.
 
-名義上 30 fps 的串流可能包含來自較低幀率來源的重複畫格。如果單純對每對解碼畫格插幀，可能保留原本的重複畫格節奏。Edition 包含解碼畫格比較及重複畫格時序策略。`RepeatFitsDisplayBudget()` 估算保留的來源跨度是否符合可用生成預算；在可變幀率中，最終生成數仍取決於下一個實際 PTS。
-
 Repeat detection is different from removing a late, distinct original picture. The first changes which repeated pictures are retained as interpolation endpoints; the second would lose real source content. The project prioritizes retained originals over generated phases when balancing presentation deadlines.
 
-重複幀辨識不同於移除逾期且內容不同的原始畫格。前者改變哪些重複影像被保留作為插幀端點；後者則會失去真實來源內容。專案在平衡呈現期限時，優先維護保留的原始畫格，而非生成相位。
-
 The `OriginalFrameProtection` policy defines Force, Prefer and Off modes. `CanReplaceOriginal()` only allows replacement under its explicit mode and timing conditions; the Force branch does not allow a generated candidate to replace an eligible original via this policy. This is a local scheduling rule, not a global guarantee against playback failure or frame cancellation.
+
+名義上 30 fps 的串流可能包含來自較低幀率來源的重複畫格。如果單純對每對解碼畫格插幀，可能保留原本的重複畫格節奏。Edition 包含解碼畫格比較及重複畫格時序策略。`RepeatFitsDisplayBudget()` 估算保留的來源跨度是否符合可用生成預算；在可變幀率中，最終生成數仍取決於下一個實際 PTS。
+
+重複幀辨識不同於移除逾期且內容不同的原始畫格。前者改變哪些重複影像被保留作為插幀端點；後者則會失去真實來源內容。專案在平衡呈現期限時，優先維護保留的原始畫格，而非生成相位。
 
 `OriginalFrameProtection` 策略定義 Force、Prefer 與 Off 模式。`CanReplaceOriginal()` 僅在明確模式及時序條件符合時允許替換；Force 分支不允許生成候選透過此策略取代符合條件的原始畫格。這是局部排程規則，並非對播放失敗或畫格取消的全域保證。
 
@@ -111,9 +111,9 @@ This diagram separates production readiness from presentation eligibility. A rea
 
 The upstream renderer waits for the graph clock to indicate that a sample is due. Edition adds cancellation-aware, bounded waiting in `WaitForRenderTime()`. It checks for lost clock advice and prolonged waits while running; when a clock stall is detected, a fallback uses the estimated source frame duration to continue scheduling. Real pause is handled separately.
 
-原版渲染器等待 Graph 時鐘通知樣本到期。Edition 在 `WaitForRenderTime()` 中加入可取消且有界的等待。在播放期間檢查遺失的時鐘通知與過長等待；偵測到時鐘停滯時，回退機制利用估算的來源畫格時間繼續排程。真正的暫停狀態另行處理。
-
 The goal of recovery is to prevent indefinite waits. It does not make a stalled external clock accurate, nor does it guarantee perfect audio/video synchronization in every failure state.
+
+原版渲染器等待 Graph 時鐘通知樣本到期。Edition 在 `WaitForRenderTime()` 中加入可取消且有界的等待。在播放期間檢查遺失的時鐘通知與過長等待；偵測到時鐘停滯時，回退機制利用估算的來源畫格時間繼續排程。真正的暫停狀態另行處理。
 
 復原的目標是防止無限等待，並非使停滯的外部時鐘變得精確，也不能保證所有錯誤狀態下皆能完美影音同步。
 
@@ -148,3 +148,5 @@ These measures should be compared under the same source, settings, resolution an
 - [Microsoft — CBaseRenderer](https://learn.microsoft.com/en-us/windows/win32/directshow/cbaserenderer)
 
 See also / 另見: [Technology Map](Technology-Map)
+
+Next / 下一章: [05. Frame Generation](Frame-Generation)

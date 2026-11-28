@@ -8,9 +8,9 @@
 
 MPC Video Renderer is a DirectShow video renderer. It receives decoded video samples, converts the samples into pictures suitable for display, and presents them at the required time. It is not a video decoder. A decoder reconstructs the compressed video; the renderer processes and displays the decoded result.
 
-MPC Video Renderer 是 DirectShow 影片渲染器。它接收已解碼的影片樣本，將樣本轉換為適合顯示的影像，並在指定時間呈現。它不是影片解碼器。解碼器負責還原壓縮影片，渲染器負責處理並顯示解碼結果。
-
 The player manages a DirectShow filter graph. A source filter and splitter deliver compressed streams to decoders. The audio and video renderers receive their respective decoded samples. A shared graph reference clock provides a common time base.
+
+MPC Video Renderer 是 DirectShow 影片渲染器。它接收已解碼的影片樣本，將樣本轉換為適合顯示的影像，並在指定時間呈現。它不是影片解碼器。解碼器負責還原壓縮影片，渲染器負責處理並顯示解碼結果。
 
 播放器管理 DirectShow Filter Graph。來源 Filter 與分離器將壓縮影音串流交給解碼器，音訊與影片渲染器分別接收解碼結果。共用的 Graph 參考時鐘提供共同時間基準。
 
@@ -34,9 +34,9 @@ This is a simplified filter graph. The source and splitter may be one filter, an
 
 A DirectShow `IMediaSample` carries video data and may carry start and end timestamps, format changes and state flags. The input pin negotiates the media type and allocator with the upstream decoder. Hardware decoder surfaces can also be shared through supported interfaces.
 
-DirectShow 的 `IMediaSample` 攜帶影片資料，也可能包含開始與結束時間戳、格式變更及狀態旗標。輸入 Pin 與上游解碼器協商媒體格式與記憶體配置方式；支援的介面也可用來傳遞硬體解碼表面。
-
 In the upstream implementation, `CMpcVideoRenderer::Receive()` calls `PrepareReceive()`, handles the paused state, and waits for render time. `DoRenderSample()` delegates the sample to the selected video processor. The D3D11 `ProcessSample()` gets its timestamp, calls `CopySample()`, and renders the first picture. When double-rate deinterlacing is active, a second field-based picture may be rendered if it is not too late.
+
+DirectShow 的 `IMediaSample` 攜帶影片資料，也可能包含開始與結束時間戳、格式變更及狀態旗標。輸入 Pin 與上游解碼器協商媒體格式與記憶體配置方式；支援的介面也可用來傳遞硬體解碼表面。
 
 在原版實作中，`CMpcVideoRenderer::Receive()` 呼叫 `PrepareReceive()`、處理暫停狀態，並等待呈現時間。`DoRenderSample()` 將樣本交給選定的影片處理器。D3D11 的 `ProcessSample()` 取得時間戳、呼叫 `CopySample()`，再呈現第一張畫面。雙倍速去交錯啟用時，若時序仍允許，也可呈現第二張基於場的畫面。
 
@@ -88,9 +88,9 @@ The Edition extensions described in later chapters target D3D11. This does not m
 
 Many decoded videos use a YCbCr format with subsampled chroma. NV12 stores one full-resolution luma plane and an interleaved chroma plane at half the width and height. P010 also uses 4:2:0 sampling but carries 10-bit values in 16-bit storage. A renderer must reconstruct the chroma samples and interpret the correct color range, matrix and transfer function before display.
 
-許多解碼影片使用色度次取樣的 YCbCr 格式。NV12 儲存一個全解析度亮度平面，以及寬高各為一半的交錯色度平面。P010 同樣採用 4:2:0 取樣，但以 16 位元儲存空間承載 10 位元值。渲染器必須在顯示之前重建色度樣本，並正確解讀色彩範圍、矩陣與轉移函數。
-
 Chroma upsampling and image upscaling are different operations. The first reconstructs missing chroma samples within the source picture; the second changes the spatial dimensions of the picture. Hardware video processors may combine them in a single processing operation.
+
+許多解碼影片使用色度次取樣的 YCbCr 格式。NV12 儲存一個全解析度亮度平面，以及寬高各為一半的交錯色度平面。P010 同樣採用 4:2:0 取樣，但以 16 位元儲存空間承載 10 位元值。渲染器必須在顯示之前重建色度樣本，並正確解讀色彩範圍、矩陣與轉移函數。
 
 色度升取樣與影像放大是不同的操作。前者在來源影像內重建缺少的色度樣本；後者改變整張影像的空間尺寸。硬體 Video Processor 可以在同一次處理中完成兩者。
 
@@ -116,9 +116,9 @@ The equation illustrates one color-space relationship, not the complete conversi
 
 The D3D11 video processor (`CD3D11VP`) uses `ID3D11VideoContext::VideoProcessorBlt()` for supported inputs. It can perform color conversion, filtering, scaling and deinterlacing within the capabilities of the driver. The original code also includes NVIDIA and Intel super-resolution extensions and an NVIDIA RTX Video HDR extension. These are not newly introduced DLSS algorithms in Edition.
 
-D3D11 Video Processor（`CD3D11VP`）對支援的輸入使用 `ID3D11VideoContext::VideoProcessorBlt()`，可在驅動程式能力範圍內執行色彩轉換、濾波、縮放與去交錯。原版也已包含 NVIDIA、Intel 超解析度擴充及 NVIDIA RTX Video HDR 擴充；這些並非 Edition 新增的 DLSS 演算法。
-
 `CDX11VideoProcessor::Process()` can render directly through the video processor when no additional shader transformation or post-processing is needed. Otherwise it uses an intermediate texture. If hardware processing is not ready, it can use a conversion shader or an existing source texture. Optional resizing and post-processing follow.
+
+D3D11 Video Processor（`CD3D11VP`）對支援的輸入使用 `ID3D11VideoContext::VideoProcessorBlt()`，可在驅動程式能力範圍內執行色彩轉換、濾波、縮放與去交錯。原版也已包含 NVIDIA、Intel 超解析度擴充及 NVIDIA RTX Video HDR 擴充；這些並非 Edition 新增的 DLSS 演算法。
 
 當不需要額外 Shader 轉換或後處理時，`CDX11VideoProcessor::Process()` 可以透過 Video Processor 直接渲染至目標；否則使用中間 Texture。若硬體處理未就緒，可改用色彩轉換 Shader 或既有來源 Texture，再進行必要的縮放與後處理。
 
@@ -148,9 +148,9 @@ Here, $h$ is a reconstruction kernel and $s_x,s_y$ are the scale factors. The up
 
 The upstream renderer already handles HDR10, HLG, partial Dolby Vision support, HDR-to-SDR conversion and HDR metadata output. The D3D11 path includes optional HDR measurement, tone mapping, post-scale shaders and final dithering. Dithering helps reduce visible quantization patterns when high-precision processing is converted to a lower output bit depth.
 
-原版已支援 HDR10、HLG、部分 Dolby Vision、HDR 轉 SDR 與 HDR 中繼資料輸出。D3D11 路徑包含選用的 HDR 測量、影調映射、縮放後 Shader 與最終 Dithering。當高精度處理結果轉為較低位元深度輸出時，Dithering 有助於減少可見的量化紋理。
-
 Subtitles, alpha bitmaps and playback statistics are also part of the upstream renderer. In ordinary D3D11 rendering, `Render()` obtains the swap-chain back buffer, processes the picture, composites the applicable overlays and calls `Present(1, 0)`. Some special paths, such as stereo conversion, place subtitles at a different point.
+
+原版已支援 HDR10、HLG、部分 Dolby Vision、HDR 轉 SDR 與 HDR 中繼資料輸出。D3D11 路徑包含選用的 HDR 測量、影調映射、縮放後 Shader 與最終 Dithering。當高精度處理結果轉為較低位元深度輸出時，Dithering 有助於減少可見的量化紋理。
 
 字幕、Alpha Bitmap 與播放統計也是原版功能。在一般 D3D11 渲染中，`Render()` 取得 Swap Chain Back Buffer、處理畫面、合成適用的疊加層，再呼叫 `Present(1, 0)`。立體影像轉換等特殊路徑可能在不同階段合成字幕。
 
