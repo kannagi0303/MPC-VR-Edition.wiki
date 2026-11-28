@@ -257,4 +257,6 @@ The visual perception studies are supporting literature for the explanation abov
 
 See also / 另見: [Technology Map](Technology-Map)
 
+Previous / 上一章: [03. Video Processing Pipeline](Video-Processing-Pipeline)
+
 Next / 下一章: [05. Frame Generation](Frame-Generation)

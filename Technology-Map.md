@@ -4,9 +4,9 @@
 
 > Source baseline / 原始碼基準: [Edition 0.3.1 — `240ad48`](https://github.com/kannagi0303/MPC-VR-Edition/commit/240ad482f538b2ccaf4917d70d17c11f99c58f89).
 
-This page maps the technologies used in the renderer to their source areas and research topics. It also defines the planned structure for the detailed technical chapters. The research references here describe the corresponding external technology or background; they are not a claim that every cited method was copied into Edition.
+This page maps the technologies used in the renderer to their source areas and research topics. It also links the completed detailed technical chapters. The research references here describe the corresponding external technology or background; they are not a claim that every cited method was copied into Edition.
 
-本頁將渲染器採用的技術對應至原始碼領域與研究主題，也定義後續詳細技術章節的結構。此處的研究參考描述相關外部技術或背景，不代表所列方法皆直接實作於 Edition。
+本頁將渲染器採用的技術對應至原始碼領域與研究主題，也連結已完成的詳細技術章節。此處的研究參考描述相關外部技術或背景，不代表所列方法皆直接實作於 Edition。
 
 ## A. Upstream foundation / 原版基礎
 
@@ -93,7 +93,7 @@ Edition 使用色彩族群啟發式方法，而非語意物體分割。Shader �
 
 - Source / 原始碼: [PerceptualColorShader.h](https://github.com/kannagi0303/MPC-VR-Edition/blob/240ad482f538b2ccaf4917d70d17c11f99c58f89/Source/DLSS/PerceptualColorShader.h).
 - Detailed chapter topics / 詳細章節主題: memory and preferred colors, color-family weighting, skin-tone diversity, brightness preservation, gamut fitting / 記憶色與偏好色、色彩族群權重、膚色多樣性、亮度保留與色域限制。
-- Literature status / 文獻狀態: detailed literature review is reserved for the dedicated chapters; no direct paper-to-code attribution is made here / 詳細文獻調研留待專章，本頁不宣稱程式直接採用某篇論文。
+- Literature / 文獻: see [Memory Color](Memory-Color) and [Skin Tone](Skin-Tone); no direct paper-to-code attribution is made here / 見記憶色與膚色專章，本頁不宣稱程式直接採用某篇論文。
 
 ### Adaptive Tone / 自適應影調
 
@@ -124,8 +124,18 @@ The perceptual shader can use valid depth to adjust enhancement weighting. A sep
 | VR Projection / VR 投影 | Projection, view geometry, profile routing / 投影、視野幾何及設定檔路徑 | [DX11VideoProcessorJvr.cpp](https://github.com/kannagi0303/MPC-VR-Edition/blob/240ad482f538b2ccaf4917d70d17c11f99c58f89/Source/DX11VideoProcessorJvr.cpp) |
 | Statistics and OSD / 統計與 OSD | Buffer timeline, target vs measured rate / 緩衝時間軸、目標與實測頻率 | [DX11Statistics.cpp](https://github.com/kannagi0303/MPC-VR-Edition/blob/240ad482f538b2ccaf4917d70d17c11f99c58f89/Source/Edition/DX11Statistics.cpp), [FeatureOsd.h](https://github.com/kannagi0303/MPC-VR-Edition/blob/240ad482f538b2ccaf4917d70d17c11f99c58f89/Source/Edition/FeatureOsd.h) |
 
-The detailed chapters will separate external research, actual implementation, limitations and validation. An algorithm name in a source file is not enough to establish a research attribution or a measured quality improvement.
+The detailed chapters separate external research, actual implementation, limitations and validation. An algorithm name in a source file is not enough to establish a research attribution or a measured quality improvement.
 
-詳細章節將分開呈現外部研究、實際實作、限制及驗證。單靠原始碼中的演算法名稱，不足以建立研究歸屬或證明實測畫質提升。
+詳細章節分開呈現外部研究、實際實作、限制及驗證。單靠原始碼中的演算法名稱，不足以建立研究歸屬或證明實測畫質提升。
+
+## Detailed system chapters / 系統整合專章
+
+- [20. Lookahead and Video Buffer / 前瞻處理與影片緩衝](Lookahead-and-Video-Buffer)
+- [21. Temporal Processing / 時序處理](Temporal-Processing)
+- [22. Performance Optimization / 效能最佳化](Performance-Optimization)
+- [23. Playback Lifecycle / 播放生命週期](Playback-Lifecycle)
+- [24. VR Projection / VR 投影](VR-Projection)
+- [25. Statistics and OSD / 統計資訊與 OSD](Statistics-and-OSD)
+- [26. Research and Validation / 研究與驗證](Research-and-Validation)
 
 [Return to Home / 返回首頁](Home)

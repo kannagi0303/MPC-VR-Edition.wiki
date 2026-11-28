@@ -222,4 +222,6 @@ The goal is responsive startup and exit, not a guaranteed zero-millisecond shutd
 - [Mfg/Session.cpp](https://github.com/kannagi0303/MPC-VR-Edition/blob/240ad482f538b2ccaf4917d70d17c11f99c58f89/Source/Mfg/Session.cpp#L780-L800) — safe MFG retirement / MFG 安全回收。
 - [Project README](https://github.com/kannagi0303/MPC-VR-Edition/blob/240ad482f538b2ccaf4917d70d17c11f99c58f89/.github/README.md) — startup policies and processing order / 啟動模式與處理順序。
 
+Previous / 上一章: [02. Edition Architecture](Edition-Architecture)
+
 Next / 下一章: [04. Frame Timing and Presentation](Frame-Timing-and-Presentation)

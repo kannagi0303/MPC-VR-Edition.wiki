@@ -161,3 +161,5 @@ The design goal is a practical common foundation, not the largest possible colle
 - [Microsoft — DirectML version history](https://learn.microsoft.com/en-us/windows/ai/directml/dml-version-history) — Redistributable runtime / 可再發行執行環境。
 
 Previous / 上一章: [10. Temporal Depth Processing](Temporal-Depth-Processing)
+
+Next / 下一章: [12. Color Science](Color-Science)
