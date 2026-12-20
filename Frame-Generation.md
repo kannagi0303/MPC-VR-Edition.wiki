@@ -4,6 +4,10 @@
 
 > Source baseline / 原始碼基準: [Edition 0.3.1 — `240ad48`](https://github.com/kannagi0303/MPC-VR-Edition/commit/240ad482f538b2ccaf4917d70d17c11f99c58f89).
 
+> **[Edition 0.3.2](https://github.com/kannagi0303/MPC-VR-Edition/blob/92f51eeb8f132bcdd82092e809db809fa2a5ed17/Source/Edition/PropPageExtended.cpp#L441-L444)** — Edition updates DLSS-G to 310.9.16 and adds a preset selector. Leave it at **Default (NVIDIA)** or request **A - General** for full blending or **C - Performance** for lighter blending. Changing the preset restarts MFG. Video playback lacks the separate scene and UI inputs needed for B. See [MFG Motion Repair](MFG-Motion-Repair) for automatic corrections.
+>
+> **0.3.2 更新** — Edition 將 DLSS-G 更新至 310.9.16。預設由 NVIDIA 選擇，也可指定 A（完整混合）或 C（輕量混合）。切換預設會重新啟動 MFG。影片沒有 B 所需的獨立場景與介面輸入。自動修正方式見 [MFG 光流校正與畫格修復](MFG-Motion-Repair)。
+
 DLSS MFG is adapted from game graphics to decoded video. The integration supplies video-derived motion and optional estimated depth, then schedules the generated phases around original pictures.
 
 將遊戲圖形的 DLSS MFG 適配至已解碼影片。整合影片推估運動與選用估計深度，再圍繞原幀安排生成畫格的呈現時序。

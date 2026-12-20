@@ -48,6 +48,7 @@
 ### Research / 研究
 
 - [Technology Map / 技術索引](Technology-Map)
+- [MFG Motion Repair / MFG 光流校正與畫格修復](MFG-Motion-Repair)
 
 ---
 

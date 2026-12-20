@@ -37,6 +37,8 @@ External technology: NVIDIA DLSS SR, DLAA and RTX Video Super Resolution. Editio
 
 [05. Frame Generation](Frame-Generation) · [06. Optical Flow and Motion](Optical-Flow-and-Motion) · [07. Repeat Frame Detection](Repeat-Frame-Detection)
 
+Edition 0.3.2 — [MFG Motion Repair / MFG 光流校正與畫格修復](MFG-Motion-Repair)
+
 External technology: NVIDIA DLSS MFG. Edition integrates the generation runtime with video-derived motion and depth inputs, timestamp-based cadence, and a presentation policy. Optical flow describes apparent motion between images; it is not the same as game-engine motion vectors with access to scene geometry.
 
 外部技術為 NVIDIA DLSS MFG。Edition 整合生成 Runtime、影片衍生運動與深度輸入、時間戳補幀節奏及呈現策略。光流描述影像之間的表觀運動，與可直接取得場景幾何的遊戲引擎運動向量不同。

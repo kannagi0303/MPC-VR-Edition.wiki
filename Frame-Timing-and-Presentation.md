@@ -4,6 +4,10 @@
 
 > Source baseline / 原始碼基準: [Edition 0.3.1 — `240ad48`](https://github.com/kannagi0303/MPC-VR-Edition/commit/240ad482f538b2ccaf4917d70d17c11f99c58f89).
 
+> **[Edition 0.3.2](https://github.com/kannagi0303/MPC-VR-Edition/blob/92f51eeb8f132bcdd82092e809db809fa2a5ed17/Source/DX11VideoProcessorCompletedFrames.cpp#L50-L122)** — When MFG is off or the source already meets the display rate, this recovery applies to buffered originals outside active interpolation batches. Edition can prepare one more frame while the GPU finishes the first. It may skip an overdue original only after four consecutive late samples, each at least 80 ms or three frame periods late, whichever is greater. If the delay shrinks by more than a quarter frame during that window, it keeps the original.
+>
+> **0.3.2 更新** — MFG 關閉或來源幀率已達顯示需求時，這項追時策略僅適用於沒有進行中補幀批次的緩衝原幀。Edition 可在 GPU 完成前一幀前預先處理下一幀。只有連續四次落後都達到 80 毫秒與三個幀期中較長者，才可能略過逾期原幀。若期間落後已縮短超過四分之一幀，仍會保留原幀。
+
 Smooth playback requires more than a high frame count. Edition uses source timestamps and display timing to select output slots, protects eligible originals, and uses buffered work to meet presentation deadlines.
 
 流暢播放不只是提高幀數。Edition 依來源時間戳與顯示時序選擇輸出時槽，保護符合條件的原幀，並利用緩衝處理滿足呈現期限。

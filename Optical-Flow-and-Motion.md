@@ -4,6 +4,10 @@
 
 > Source baseline / 原始碼基準: [Edition 0.3.1 — `240ad48`](https://github.com/kannagi0303/MPC-VR-Edition/commit/240ad482f538b2ccaf4917d70d17c11f99c58f89).
 
+> **Edition 0.3.2** — [MFG Motion Repair](MFG-Motion-Repair) shows how MFG checks isolated vectors before generation and reuses the original flow to find stable details during output.
+>
+> **0.3.2 更新** — [MFG 光流校正與畫格修復](MFG-Motion-Repair) 說明生成前如何檢查孤立向量，以及輸出修復如何沿用原始光流尋找穩定細節。
+
 Use hardware optical flow to obtain motion evidence at a practical cost. MFG, SR and motion analysis have different input needs, so the renderer keeps their policies separate rather than forcing a single flow configuration.
 
 以硬體光流取得成本合理的運動證據。MFG、SR 與運動分析有不同的輸入需求，因此保留各自策略，而非強制共用一套光流設定。

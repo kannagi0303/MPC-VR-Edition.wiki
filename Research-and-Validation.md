@@ -97,6 +97,10 @@ A practical experimental record should include the exact revision, source format
 
 實用實驗紀錄應包含精確版本、來源格式、啟用路徑、驅動／顯示器、觀察區間、實際量測內容、失敗內容與未測條件。保留先前已接受基準以便 rollback；若修改導致播放回歸，應隔離相關處理域而非累積補償。
 
+See [MFG Motion Repair](MFG-Motion-Repair) for the two repair steps, 4K playback results and trade-offs measured against a 120 fps reference.
+
+參見 [MFG 光流校正與畫格修復](MFG-Motion-Repair)，了解兩層修復、4K 實播結果及 120 fps 原片對照後的取捨。
+
 ## 26.7 Known boundaries and future work / 已知界線與未來工作
 
 For a concise cross-chapter index of feature eligibility and fallback, see [Current Boundaries](Current-Boundaries).

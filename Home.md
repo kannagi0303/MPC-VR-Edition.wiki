@@ -6,6 +6,16 @@ MPC-VR-Edition 著重將既有技術實用化整合至即時影片播放。本 W
 
 **Start here / 快速入口:** [Architecture and Design Overview / 架構與設計總覽](Architecture-and-Design-Overview) · [Technology Map / 技術索引](Technology-Map) · [Current Boundaries / 現行限制](Current-Boundaries)
 
+## Edition 0.3.2
+
+How do you keep subtitles steady when the background moves? [MFG Motion Repair](MFG-Motion-Repair) explains the two steps we kept and the alternatives we tested offline.
+
+背景移動時，怎麼讓字幕留在原地？[MFG 光流校正與畫格修復](MFG-Motion-Repair) 說明最後保留的兩個步驟，以及其他方案的離線測量結果。
+
+The numbered chapters below document Edition 0.3.1. Chapters 04–06 include separate updates for 0.3.2.
+
+以下編號章節以 Edition 0.3.1 為基準。第 04–06 章另列 0.3.2 的變更。
+
 ## Foundations / 基礎架構
 
 - [00. Why MPC Video Renderer? / 為什麼選擇 MPC Video Renderer？](Why-MPC-Video-Renderer)
