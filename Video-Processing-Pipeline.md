@@ -112,6 +112,22 @@ These operations need not commute. Nonlinear color transforms, changing tone par
 
 這兩種運算不一定具有交換性。非線性色彩轉換、變動的影調參數、運動估計及神經網路推論可能使結果不同。以同一解析度、固定成本的全畫面色彩 Pass 為概念範例，只對原始畫格套用時，執行次數約由輸出幀率 $f_o$ 降為來源幀率 $f_s$。30 fps 補至 60 fps 時，該 Pass 的執行次數約減半，而非整體 GPU 運算量減半。分析、資源準備及回退路徑仍可能需要額外工作。
 
+**Development build · 2026-12-22 / 開發版，尚未發布**
+
+```text
+Original A, B ──→ thumbnails, cut evidence, tone curves, LUT candidates
+      │                                │
+      └──→ SR / frame generation ──→ completed queue ──→ grade ──→ display
+                                       ↑
+                           shot data + depth snapshots
+```
+
+Previously, color was already baked into the queued pictures. Only one extra original could wait at the default input stage. Moving the final draw lets later originals inform the first picture of a shot while it is still queued. A generated picture between A and B follows A. This keeps B’s new color out of the last part of A’s shot.
+
+過去畫格進入成品佇列前已調色，預設輸入端只能多留一張原始畫格。現在讓未調色的畫面在佇列裡等待，後續原始畫格就有機會參與第一張的決策。A 與 B 之間的生成畫格沿用 A 的場景和深度快照，避免 B 的新色調提早出現。
+
+[Shot boundaries / 場景邊界](Temporal-Color-Calibration) · [Queue timing / 佇列時序](Lookahead-and-Video-Buffer)
+
 ## 3.5 Upscale first or MFG first / 先放大或先補幀
 
 The two processing orders trade spatial resolution against the number of pictures that need upscaling. In an upscale-first route, original pictures can be reconstructed at a larger size before frame generation. In an MFG-first route, interpolation can run at native picture dimensions when the route supports it, followed by scaling of the original and generated pictures.

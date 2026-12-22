@@ -186,6 +186,18 @@ flowchart TD
     I -->|Yes| K[Pointwise median and lock]
 ```
 
+**Development build · 2026-12-22 / 開發版，尚未發布**
+
+The test video alternates between ordinary scenes and performers against solid colors. At 38.54 s the green background stayed near 156.5 on a 0–255 luma scale. About 0.75 s later, Adaptive Tone alone added about 13 levels. The next cut arrived at 39.96 s. The original curve switched on in one step after learning. A separate, slower color drift remained when Adaptive Tone was off.
+
+測試影片在一般畫面與人物純色背景之間切換。38.54 秒的綠色背景，原片亮度約為 156.5。約 0.75 秒後，單獨啟用 Adaptive Tone 會增加約 13 階，39.96 秒就換鏡。舊流程等待分析完成才一次啟用曲線。關掉 Adaptive Tone 後，仍能量到另一種較慢的偏色。
+
+**Adaptive Tone** — Sample 256×144 at intervals of at least 80 ms. Take the pointwise median of 10 eligible curves over at least 700 ms. Illumination changes may restart collection. / 每隔至少 80 ms 取樣，累積至少 700 ms 的十條有效曲線，逐點取中位數。照明改變可能重新收集。
+
+Tone locked in 16 segments, including 10 neutral curves. Seven did not lock. Of six active curves, five took 0.751 s and one took 1.418 s. / 16 段完成影調判定，其中 10 段保持中性，另有 7 段未鎖定。六段有效調整中，五段耗時 0.751 秒，一段 1.418 秒。
+
+[Color drift / 色漂來源](Temporal-Color-Calibration) · [Eight-shot comparison / 八鏡對照](Research-and-Validation)
+
 ## 18.7 Shader composition and scheduling / Shader 合成與排程
 
 The curve is stored in 257 entries, uploaded as a 65-float4 constant buffer (1,040 bytes, including padding). The shader interpolates linearly between neighboring entries. A user weight $u$ from 0 to 1 blends the mapped luma with the input luma when the anchor is active. Before activation or at zero strength, the output is unchanged. The historical function name `Fade` is not a gradual ramp in this baseline: activation is binary, with PTS guards.

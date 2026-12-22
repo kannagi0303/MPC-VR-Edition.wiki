@@ -101,6 +101,49 @@ See [MFG Motion Repair](MFG-Motion-Repair) for the two repair steps, 4K playback
 
 參見 [MFG 光流校正與畫格修復](MFG-Motion-Repair)，了解兩層修復、4K 實播結果及 120 fps 原片對照後的取捨。
 
+**Development build · 2026-12-22 / 開發版，尚未發布**
+
+A flat background made a timing problem easy to see. Its color barely changed in the source, yet the rendered picture brightened halfway through the shot. The development build analyzes originals before frame generation and applies a shared grade just before display. In a viewing check, the previously reported flashing disappeared.
+
+純色背景讓時序問題變得很明顯。原片背景幾乎不動，畫面卻在鏡頭中段突然變亮。開發版在補幀前分析原始畫格，等到呈現前再套用整個鏡頭共用的調色。實播回饋指出，原先反覆閃色的現象已經消失。
+
+The [effect comparison](Temporal-Color-Calibration) isolated two causes. We replayed the same 639 originals offline and measured the same eight shots after each change.
+
+[逐項對照](Temporal-Color-Calibration)找到兩個原因。以下用同一批 639 張原始畫格離線模擬，每次改動都量測同樣八個鏡頭。
+
+| Method / 方式 | Mean peak luma step / 平均最大亮度跳變 | After first transition / 略過鏡內第一步 | Mean color drift / 平均色漂 | Worst drift / 最大色漂 |
+|---|---:|---:|---:|---:|
+| Earlier pipeline / 原流程 | 10.11 | 9.95 | 1.70 | 4.12 |
+| Shared cuts + early tone / 共用切鏡、提前影調 | 1.69 | 0.31 | 1.70 | 4.12 |
+| Also lock LUT / 再鎖定 LUT | **1.65** | **0.08** | **0.34** | **0.89** |
+
+| Shot start / 起點 (s) | Background / 背景 | Peak ΔY step / 最大亮度跳變 | Color drift / 色漂 |
+|---:|---|---:|---:|
+| 21.813 | Lilac / 淺紫 | 18.29 → 2.17 | 1.78 → 0.11 |
+| 38.538 | Green / 綠 | 14.95 → 2.52 | 0.77 → 0.13 |
+| 42.793 | Blue / 藍 | 13.28 → 1.84 | 0.74 → 0.08 |
+| 43.919 | Green / 綠 | 2.35 → 2.04 | 3.39 → 0.89 |
+| 46.797 | Blue / 藍 | 0.71 → 0.48 | 1.68 → 0.14 |
+| 70.821 | Purple / 紫 | 9.25 → 1.12 | 4.12 → 0.22 |
+| 103.645 | Purple / 紫 | 10.38 → 1.13 | **0.62 → 0.81** |
+| 107.232 | Lilac / 淺紫 | 11.63 → 1.86 | 0.47 → 0.29 |
+
+**How to read the numbers / 讀表方式**
+
+Sample the side strips of a 128×72 grid at x = 0–23 and 104–127, y = 8–63. Subtract the source mean RGB from the processed mean for each frame on a 0–255 scale. Compute ΔY with BT.709 weights. Take the largest absolute step inside each shot, then average the eight peaks. For drift, compare original offsets 2–6 with the last five frames and take the larger absolute change in R−G or B−G. These are code-value differences. They do not measure perceptual ΔE.
+
+取 128×72 網格兩側的背景樣本，每張先扣除原片 RGB 均值，再依 BT.709 權重求亮度變化。每鏡取相鄰畫格間的最大絕對跳變，八鏡等權平均。色漂比較從第 0 張起算的第 2–6 張與最後五張，取 R−G 或 B−G 平均變化絕對值較大者。單位為 0–255 訊號階，不能解讀為 ΔE。
+
+**Trade-off / 取捨** — Seven of eight shots improved in color drift. At the cuts themselves, the mean absolute luma step in the output grew from 37.89 to 42.04, compared with 37.14 in the source. Check both the cut and the following second.
+
+八鏡中七鏡的色漂改善。切點本身的輸出亮度平均絕對差由 37.89 增至 42.04，原片為 37.14。評估時要同時看換鏡瞬間與接下來一秒。
+
+Across 129 GPU timestamp samples, 4K shader medians were 0.093 ms for a copy, 0.351 ms for the earlier grade and 0.363 ms for the locked grade. P95 values were 0.099, 1.764 and 1.784 ms. At 60 Hz the final draw can run more often than a 24 fps source draw. / 129 組 GPU 計時只涵蓋繪製。60 Hz 輸出可能比 24 fps 原始畫格執行更多次調色，整體播放成本仍待實測。
+
+**Open questions / 待研究** — Compare distributed sampling with early sampling at the same inference budget. Check flashes, fades, slow lighting changes, startup and seeking. The viewing report found no further discomfort on the material tried so far. Live sample counts, sustained 4K60 performance and behavior across a broader library remain open.
+
+下一步可在相同推論預算下，比較分散選樣與集中於片頭的差別，並檢查閃光、淡入淡出、長鏡頭照明變化、起播及跳轉。目前實播尚未遇到其他不適案例。實際採樣張數、持續 4K60 效能與其他片型仍待確認。
+
 ## 26.7 Known boundaries and future work / 已知界線與未來工作
 
 For a concise cross-chapter index of feature eligibility and fallback, see [Current Boundaries](Current-Boundaries).

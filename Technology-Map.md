@@ -35,7 +35,7 @@ External technology: NVIDIA DLSS SR, DLAA and RTX Video Super Resolution. Editio
 
 ### Frame Generation and Optical Flow / 補幀與光流
 
-[05. Frame Generation](Frame-Generation) · [06. Optical Flow and Motion](Optical-Flow-and-Motion) · [07. Repeat Frame Detection](Repeat-Frame-Detection)
+[05. Frame Generation](Frame-Generation) · [06. Optical Flow and Motion](Optical-Flow-and-Motion) · [06A. Optical Flow Interpolation](Optical-Flow-Interpolation) · [07. Repeat Frame Detection](Repeat-Frame-Detection)
 
 Edition 0.3.2 — [MFG Motion Repair / MFG 光流校正與畫格修復](MFG-Motion-Repair)
 

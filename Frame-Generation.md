@@ -117,6 +117,16 @@ sequenceDiagram
     R-->>P: Retire resources after read completion
 ```
 
+**Development build · 2026-12-22 / 開發版，尚未發布**
+
+The renderer supplies B→A motion in working-image pixels. For direct NGX frame generation it now sets Motion Vector Scale to (1/W, 1/H) using the dimensions of that image. A 40 px horizontal displacement at width 3840 represents 40/3840 of the image. The 4×4 grid spacing does not enter this calculation. [SR](Super-Resolution-and-DLAA) uses a different scale.
+
+輸入向量表示從 B 回到 A 的工作畫面像素位移。直接呼叫 NGX 補幀時，分別以工作畫面寬高的倒數設定比例。以寬 3840 為例，水平 40 像素就是畫寬的 40/3840。此處採用實際送入的畫面尺寸，不能再除以光流格距。這是本專案在所測版本的設定。
+
+With this change, viewers reported much less tearing. We kept automatic motion correction and removed the second stage, including AB blending, local flow patches and their settings. [Full-frame optical flow](Optical-Flow-Interpolation) remains a separate engine.
+
+修正比例後，實播回饋指出撕裂明顯減少。開發版保留第一層自動校正，移除第二層 AB 疊算、局部光流修補及相關設定。[全畫面光流補幀](Optical-Flow-Interpolation)仍可獨立選用。
+
 ## 5.6 Generation count and media time / 生成數量與媒體時間
 
 For an ideal interval from source time $t_a$ to $t_b$, a multiplier $m$ divides the interval into $m$ slots. Up to $m-1$ intermediate pictures can be placed in that interval. The runtime supports at most five generated outputs per evaluation in this revision; availability and validity also depend on the runtime and selected route.
@@ -140,6 +150,23 @@ This equation is an ideal illustration. Actual playback uses the retained source
 Video-derived flow cannot recover all hidden surfaces, and a depth estimate is not an exact game-engine depth buffer. Occlusion, text, thin edges and fast camera motion remain difficult. A planned target FPS is not a measurement of generated frames actually presented. Validate timing, missed generation deadlines, original-frame handling and visual artifacts separately. No universal performance or image-quality gain is claimed here.
 
 影片推估的光流無法還原所有被遮擋的表面，估計深度也不是精確的遊戲引擎深度緩衝。遮擋、文字、細邊緣及快速攝影機移動仍然具有挑戰。預定目標 FPS 並非實際呈現生成畫格的量測結果。應分別驗證時序、生成逾期、原始畫格處理與視覺瑕疵。本章不宣稱普遍的效能或畫質提升。
+
+**Scale and preset comparison / 比例與預設比較 · 2026-12-22**
+
+On an RTX 4060 Ti with DLSS-G 310.9.16, the [rotating panel sequence](Optical-Flow-Interpolation) produced 764 intermediate frames without second-stage repair. Before the scale change, Preset B with transparent R8 UI alpha and an identical HUD-free image matched A byte for byte in RGBA8 on all 764. Default matched their RGB. This cannot establish which internal path B used.
+
+使用同一支旋轉測試片，在調整比例前，B 提供全透明 UI Alpha 與相同的無介面影像，764 張結果均與 A 逐像素相同。Default 的 RGB 也一致。這組結果無法證明 B 內部是否回退到 A。
+
+| Measure / 指標 | Earlier / 原比例 | Revised / 新比例 |
+|---|---:|---:|
+| Default Y MAE / 全片亮度平均絕對誤差 | 2.41156 | 4.03134 |
+| C Y MAE | 2.45908 | 8.82014 |
+| Default #683 crop, absolute Y error > 32 / 局部大誤差比例 | 26.31% | 50.99% |
+| C #683 crop, same threshold / 同門檻 | 29.18% | — |
+
+Default had higher mean error in 763 of 764 frames. In the same crop across 72 intermediate pictures from frames 631–720, isolated 1–16 pixel error regions fell from 21,087 to 8,726. Pixels in regions larger than 1,024 grew from 1,890,211 to 3,477,126. Smaller fragments can merge into a larger double image.
+
+Default 有 763 張平均誤差增加。取第 631–720 張中的 72 張生成圖，在同一範圍以亮度絕對誤差超過 32、八連通統計，排除碰邊的小碎塊後，1–16 像素的區塊數減少，但超過 1,024 像素的區域總面積增加（含碰邊）。實播較能接受連續疊影，碎塊減少也可能來自合併，不能據此宣稱更接近真值。
 
 ## 5.9 What still matters in everyday viewing / 日常觀看中仍在意的問題
 

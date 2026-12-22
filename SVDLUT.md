@@ -171,6 +171,12 @@ The next chapter examines the temporal color calibration developed around the mo
 
 下一章將探討圍繞此模型開發的時序色彩校正，包括 B2 的類亮度與色度校正。SVDLUT 提供學習式色彩建議，額外的影片處理則屬於 Edition 自身的整合工作，必須獨立評估。
 
+**Development build · 2026-12-22 / 開發版，尚未發布**
+
+**SVDLUT** — Keep up to five eligible 256×256 model results at least 160 ms apart. Choose the candidate with the smallest sum of absolute distances to the others in color-probe space. Use the lowest safe B2 luma participation across the samples for that LUT. / 最多收五組模型結果。用固定測試色比較各 LUT，選出與其餘候選總差距最小的一組，再取這組 LUT 對所有樣本都安全的 B2 亮度參與上限。
+
+The offline scan evaluated all 639 originals. It selected 109 candidates across 23 segments, including excerpt boundaries. Eighteen segments used five, four used four and one used three. The 83% reduction is a possible reduction in selected work. Actual live inference counts were not recorded. / 離線掃描對 639 張都做了推論，23 段共選入 109 張。約 83% 是選樣數與逐張推論的差距，實播可能有非同步工作已經送出，尚未證實節省比例。
+
 ## Source code / 原始碼
 
 - [SvdLutModel.h](https://github.com/kannagi0303/MPC-VR-Edition/blob/240ad482f538b2ccaf4917d70d17c11f99c58f89/Source/DLSS/SvdLutModel.h) — Model dimensions / 模型維度。

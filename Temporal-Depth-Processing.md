@@ -174,6 +174,16 @@ flowchart TD
     G -->|Unavailable| I[Neutral depth]
 ```
 
+**Development build · 2026-12-22 / 開發版，尚未發布**
+
+Depth Pro 2-S supplies inverse depth q = 1/Z. With virtual near and far planes of 0.1 and 1000, the perspective camera maps this to reverse depth d = clamp((1000q − 1)/9999, 0, 1). At the near plane q = 10 gives d = 1. At the far plane q = 0.001 gives d = 0. MFG uses d with matching camera matrices. SR uses 1 − d.
+
+Depth Pro 2-S 的原始逆深度和投影矩陣必須使用同一套虛擬尺度，不能據此推回實拍距離。近端 0.1、遠端 1000 時，MFG 的 Reverse-Z 由近端 1 降到遠端 0。SR 共用逆深度，輸出時轉為相反方向。
+
+For MFG, MinRelativeLinearDepthObjectSeparation changed from 40 to 20. The scale and partition defaults remained 1 and 600. The viewing report found a smaller difference than the [motion scale change](Frame-Generation).
+
+MFG 的最小相對線性深度分離參數由 40 調為 20，另兩項維持 1 和 600。實播感受到的變化小於向量比例修正，尚未分離各參數的個別貢獻。
+
 ## 10.8 Evaluation and limitations / 驗證與限制
 
 Temporal stability is not the absence of motion in a depth map. A correct prediction should change when the scene changes. Evaluating stability alone may reward a frozen or oversmoothed map; evaluating single-image depth alone may overlook flicker and scale changes.

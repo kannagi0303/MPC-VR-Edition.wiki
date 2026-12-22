@@ -111,6 +111,16 @@ The original-color staging route is restricted to stable local-file playback, a 
 
 原幀色彩暫存路徑僅適用於穩定本地檔案播放、有效原幀樣本、正常倍速、支援的 SDR、模型已就緒且幾何相容的情況。佇列保留媒體樣本參考而不是一律複製解碼材質，必須遵守 DirectShow 配置器的所有權 [4]。待處理槽被占用時施加有界背壓。其他路徑先排空暫存，再沿用既有交付路徑。暫停、seek、格式改變及取消不屬於一般穩態暫存機會。
 
+**Development build · 2026-12-22 / 開發版，尚未發布**
+
+**Deadline / 截止時間** — The queue targets 2 s, with a 0.25 s startup target. The analysis window is capped at 1.85 s. The first draw freezes the available grade. A missing curve stays neutral. The model can recover after startup or a low buffer. / 兩秒是目標水位，啟動目標僅 0.25 秒。分析上限 1.85 秒，首次繪製就固定當下可用結果，缺少曲線則保持中性。啟動或低水位造成空白調色時，後續可重新分析。
+
+At 23.976 fps a full two seconds spans roughly 48 originals. Typical samples cover the first 0.751 s for tone and 0.667 s for LUTs. The spare time absorbs readback and inference delays. Individual shots may end sooner. The two-second target does not guarantee 48 available pictures.
+
+以 23.976 fps 計，兩秒約有 48 張原始畫格。順利時，影調取樣涵蓋前 0.751 秒，LUT 候選涵蓋前 0.667 秒。剩餘時間可吸收回讀和推論延遲，也可能先遇到下一個切點。
+
+Matching geometry uses a fused output draw. Resizing may need a scratch texture. At 352×192, two snapshots per original can add about 50 MiB over 48 originals. Direct playback outside the completed queue, projection and diagnostic paths can retain earlier behavior. / 尺寸吻合時融合至輸出，縮放時可能多用中間貼圖。48 張原圖的深度與遮罩快照估計額外約 50 MiB。未走成品佇列、投影及診斷等路徑仍可能沿用原流程。
+
 ## 20.6 Water-level regressions and engineering history / 水位回歸與工程演進
 
 During November 2026 development, resizing or resuming playback could cause the ready horizon to fall gradually to zero before recovering. A video could still appear to play while generated phases were skipped. The useful observation was the sustained decline and recovery pattern, not a single statistic screenshot. The following summarizes recorded experiments; it does not assert every historical diagnosis was independently confirmed on all hardware.

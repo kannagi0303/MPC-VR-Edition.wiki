@@ -6,15 +6,14 @@ MPC-VR-Edition 著重將既有技術實用化整合至即時影片播放。本 W
 
 **Start here / 快速入口:** [Architecture and Design Overview / 架構與設計總覽](Architecture-and-Design-Overview) · [Technology Map / 技術索引](Technology-Map) · [Current Boundaries / 現行限制](Current-Boundaries)
 
-## Edition 0.3.2
+## Reading the chapters / 閱讀方式
 
-How do you keep subtitles steady when the background moves? [MFG Motion Repair](MFG-Motion-Repair) explains the two steps we kept and the alternatives we tested offline.
+The chapters start from Edition 0.3.1. Chapters 04–06 cover 0.3.2 and link to the [original motion repair experiments](MFG-Motion-Repair). Passages marked **Development build** describe unpublished changes.
 
-背景移動時，怎麼讓字幕留在原地？[MFG 光流校正與畫格修復](MFG-Motion-Repair) 說明最後保留的兩個步驟，以及其他方案的離線測量結果。
+章節以 Edition 0.3.1 為基準，第 04–06 章涵蓋 0.3.2。[當時的修補實驗](MFG-Motion-Repair)保留完整比較。標示「開發版」的段落記錄尚未發布的變更。
 
-The numbered chapters below document Edition 0.3.1. Chapters 04–06 include separate updates for 0.3.2.
-
-以下編號章節以 Edition 0.3.1 為基準。第 04–06 章另列 0.3.2 的變更。
+- **Motion / 運動** — [MFG inputs / MFG 輸入](Frame-Generation) → [Vector correction / 向量校正](Optical-Flow-and-Motion) → [Full-frame interpolation / 全畫面光流補幀](Optical-Flow-Interpolation)
+- **Color / 調色** — [Shot boundaries / 切鏡](Temporal-Color-Calibration) → [Lookahead / 預讀](Lookahead-and-Video-Buffer) → [Viewing and measurements / 觀感與量測](Research-and-Validation)
 
 ## Foundations / 基礎架構
 
@@ -28,6 +27,7 @@ The numbered chapters below document Edition 0.3.1. Chapters 04–06 include sep
 
 - [05. Frame Generation / 補幀](Frame-Generation)
 - [06. Optical Flow and Motion / 光流與運動](Optical-Flow-and-Motion)
+- [06A. Optical Flow Interpolation / 全畫面光流補幀](Optical-Flow-Interpolation)
 - [07. Repeat Frame Detection / 重複畫格辨識](Repeat-Frame-Detection)
 - [08. Super Resolution and DLAA / 超解析度與 DLAA](Super-Resolution-and-DLAA)
 

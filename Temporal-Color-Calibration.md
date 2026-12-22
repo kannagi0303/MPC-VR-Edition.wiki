@@ -215,6 +215,15 @@ Color Enhancement blends the calibrated grade with the original using its streng
 
 Color Enhancement 依強度及啟動參與程度將校正調色與原始影像混合。Adaptive Tone、Memory Color、Skin Tone 與選用遠景暗化具有各自的用途與控制，細節留到後續章節。尤其 B2.1 限制並非所有其他功能完成後的最終影像上限。目標是利用學習式色彩建議，而不為每個校正階段增加完整解析度處理通道。
 
+**Development build · 2026-12-22 / 開發版，尚未發布**
+
+**Cuts / 切鏡** — Confirmed originals contribute 8×8 RGB signatures, tone observations and depth boundaries. Speculative frames cannot advance the shot. / 共用已確認原始畫格的 RGB 特徵、影調觀察與深度場景邊界。預取但尚未採用的畫格不能推進場景。
+
+**Long takes / 長鏡頭** — With RGB signatures available, after 5 s a mean absolute change of at least 0.10 across the three channel means, sustained for 1 s, starts a new analysis segment. / 有 RGB 特徵時，五秒後若三個通道平均值相對場景起點的絕對變化平均達 0.10，並持續一秒，就另開分析段。這組門檻仍待更多素材驗證。
+
+> **Correction / 更正** — At 43.919 s, blue changed to green. The first estimate used a smaller proxy. With the actual 256×256 LUT input, both the LUT and depth detectors flagged the cut. Adaptive Tone carried over the previous curve.
+> 43.919 秒藍轉綠時，初查用較小的替代縮圖。重用正式的 256×256 LUT 輸入後，確認 LUT 與深度均有偵測到切鏡，沿用舊曲線的是 Adaptive Tone。
+
 ## 15.9 Validation and remaining limits / 驗證與剩餘限制
 
 Historical validation combined portable synthetic tests, reference CPU reconstruction, source photographs, difficult gradients and real playback. The reference input note reports a maximum absolute difference of $1.78814\times10^{-7}$ between the implemented half-pixel formula and a PyTorch interpolation reference across seven tested sizes. This was a CPU comparison, not measured GPU shader accuracy. The B2.1 and B2.2 notes document screening tests for neutral ramps, luma and chroma behavior; they do not establish a population-wide preference or a guaranteed improvement for every clip.
@@ -224,6 +233,22 @@ Historical validation combined portable synthetic tests, reference CPU reconstru
 Reported playback observations and portable tests are kept separate. This chapter does not repeat unverified performance percentages or claim that all banding, flicker or halos were eliminated. A complete validation still requires controlled GPU output comparisons, route-specific precision checks, scene transitions, saturated lighting and real-time playback under varied load. The current implementation remains a research-based, source-referenced calibration rather than a guarantee of colorimetric accuracy.
 
 實際播放回報與可攜式測試分開記錄。本章不重述未驗證的效能百分比，也不宣稱所有色帶、閃爍或暈邊皆已消除。完整驗證仍需要受控制的 GPU 輸出比對、特定路徑精度檢查、場景切換、飽和燈光及不同負載下的即時播放。目前實作仍是具研究背景的來源參考校正，而非色度準確性的保證。
+
+**Offline comparison / 離線對照** — RTX 4060 Ti, 3840×2160, 23.976 fps, VP9, BT.709 SDR. Color Enhancement 50%, Memory Color 100%, Skin Tone 100%, Adaptive Tone 100%. Four excerpts contained 639 originals. Eight shots with solid backgrounds were scored. The comparison used the DirectML models and color shaders, with model results available before scoring. Playback scheduling and generated frames were outside the measurement.
+
+四段素材共有 639 張原始畫格，選出八個純色背景鏡頭評分。逐項比較使用實際 DirectML 模型與色彩著色器，等推論完成後才計分。即時排程與生成畫格未納入這次量測。
+
+| Effect / 單項效果 | Largest absolute shot mean ΔY / 鏡頭平均亮度影響最大值 | Largest mean color shift / 最大平均偏色 | Largest drift / 最大鏡內色漂 |
+|---|---:|---:|---:|
+| SVDLUT | 1.67 | 25.50 | 4.08 |
+| Memory Color | 0.00 | 4.00 | 0.14 |
+| Far-depth dimming / 遠景調光 | 2.11 | 1.24 | 0.47 |
+
+A large shift can stay constant. On the purple background at 70.82 s, the LUT contribution to R−G increased from about +24 to +28 while the source stayed nearly constant. Memory Color was stable. A missing depth map at a cut could cause a smaller step when the next map arrived. With all other effects enabled, Adaptive Tone alone contributed up to 19.94 luma levels on one frame.
+
+偏色幅度和時間穩定性要分開看。約 70.82 秒的紫色背景，原片幾乎固定，LUT 對 R−G 的增量卻從約 +24 逐步變成 +28。記憶色相對穩定。切鏡首張缺深度時，下一張深度恢復也會造成較小的階差。保留其他效果後，Adaptive Tone 在單張畫格上的亮度貢獻最高達 19.94 階。
+
+[Shared cuts and locked grades / 共用切鏡與鎖定調色的結果](Research-and-Validation)
 
 ## Source code / 原始碼
 

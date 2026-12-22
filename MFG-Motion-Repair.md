@@ -6,6 +6,10 @@ MFG 光流校正與畫格修復
 
 [Edition 0.3.2 — `92f51ee`](https://github.com/kannagi0303/MPC-VR-Edition/commit/92f51eeb8f132bcdd82092e809db809fa2a5ed17) · [Motion correction / 光流校正](https://github.com/kannagi0303/MPC-VR-Edition/blob/92f51eeb8f132bcdd82092e809db809fa2a5ed17/Source/Mfg/MotionCorrection.hlsl) · [Repair mask / 修復遮罩](https://github.com/kannagi0303/MPC-VR-Edition/blob/92f51eeb8f132bcdd82092e809db809fa2a5ed17/Source/Mfg/FrameRepair.cpp) · [Output shader / 輸出著色器](https://github.com/kannagi0303/MPC-VR-Edition/blob/92f51eeb8f132bcdd82092e809db809fa2a5ed17/Source/Mfg/RepairOutput.hlsl)
 
+> **Edition 0.3.2** records the original two-stage decision. [Chapter 05](Frame-Generation) explains why the development build later removed the second stage. [Chapter 06A](Optical-Flow-Interpolation) covers the independent engine.
+>
+> 本篇保留 0.3.2 當時的兩層設計與實驗數據。後續移除第二層的原因見[第 05 章](Frame-Generation)，獨立光流引擎見[第 06A 章](Optical-Flow-Interpolation)。
+
 ## What we kept / 最後留下什麼
 
 Imagine a camera panning behind a fixed subtitle. A single motion vector can pull part of a letter along with the background. Edition 0.3.2 handles this in two steps. Both source frames (A and B) stay intact. G is a generated frame between them.

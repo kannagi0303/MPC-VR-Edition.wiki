@@ -77,6 +77,12 @@ MFG 明確請求單向光流且不使用匹配成本。其運動 Shader 讀取�
 
 兩者是不同的 Session。共用深度資源並不表示 SR 與 MFG 永遠共用同一次光流推論。
 
+**Development build · 2026-12-22 / 開發版，尚未發布**
+
+The 8×8 original-frame difference map guides correction on the 4×4 motion grid. MFG consumes corrected B→A vectors. The [optical flow engine](Optical-Flow-Interpolation) corrects both directions before warping. The choice of engine determines how to use the same evidence.
+
+以原始畫格的 8×8 差異輔助校正 4×4 光流網格。MFG 讀取校正後的 B→A 向量，[光流補幀](Optical-Flow-Interpolation)則在變形前分別校正兩個方向。兩者共用判斷依據。
+
 ## 6.5 Forward-backward consistency / 雙向一致性
 
 The SR validation shader follows the estimated vector to the previous picture and tests whether the reverse vector returns to the starting point. The residual is the length of the sum of the two vectors. The basic acceptance threshold in the code increases with motion magnitude.
@@ -139,6 +145,24 @@ flowchart TD
     C --> H[History reset and notifications]
 ```
 
+**Where a local cut differs from motion / 局部切鏡與連續運動的差別（離線實驗）**
+
+In 28 synthetic 640×360 pairs at 24 fps with ×4 generation, a cut occurs at B in 20 pairs. Eight have continuous motion. With a channel difference threshold of 32, lowering the required changed area traded missed cuts for false alarms.
+
+合成案例每對生成三張中間畫格。20 組在 B 切鏡，另八組為連續運動。固定通道差異門檻 32，降低全畫面變動比例的效果有限。
+
+| Changed area / 變動比例門檻 | Missed / 漏判 | False cuts / 誤判 |
+|---|---:|---:|
+| 60% | 16/20 | 2/8 |
+| 40% | 14/20 | 4/8 |
+| 30% | 12/20 | 6/8 |
+
+For 16 subject cuts, filling holes and holding A inside the mask reduced the count of pixels with maximum RGB channel error above 32 by 76.556%, 79.015%, 84.600% and 87.939% at expansion radii of 0, 1, 2 and 3 cells. In case 17, the coat hem went from 15,446 such pixels at radius zero to 493 at three. A four-pixel inward feather raised that count to 952.
+
+16 組人物切換中，遮罩補洞後回填 A，擴張三格最能覆蓋外套下緣。向內羽化四像素使整體淨改善降至 86.690%，單用光流變形加羽化則只有 0.085%。真正切鏡時兩邊沒有可追蹤的同一物件。若把八組連續運動強制當切鏡，誤傷超過 16 階的比例隨擴張從 9.02% 升至 10.52%。這套局部修補只用於研究。
+
+With three cells of expansion and feathering, holding A still removed 86.690% of large errors on subject cuts. Warping alone removed just 0.085%. Forcing the cut decision on continuous motion increased collateral errors above 16 levels from 9.02% to 10.52% as the radius grew. This local repair remained experimental.
+
 ## 6.8 Seeing the analysis / 讓分析結果可見
 
 I added the optical flow display for two reasons. It helps me debug the motion input, and it also allows users to see that the renderer is actively analyzing the video rather than treating frame generation as an invisible process.
@@ -180,4 +204,4 @@ For Edition, the important question is whether the motion input helps the comple
 
 Previous / 上一章: [05. Frame Generation](Frame-Generation)
 
-Next / 下一章: [07. Repeat Frame Detection](Repeat-Frame-Detection)
+Next / 下一章: [06A. Optical Flow Interpolation](Optical-Flow-Interpolation)

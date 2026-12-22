@@ -200,6 +200,6 @@ These are suggested validation cases, not a published benchmark or a claim that 
 - [Microsoft — Clock Times](https://learn.microsoft.com/en-us/windows/win32/directshow/clock-times) — Stream time and sample presentation / 串流時間與樣本呈現。
 - [Related chapter — Frame Timing and Presentation](Frame-Timing-and-Presentation)
 
-Previous / 上一章: [06. Optical Flow and Motion](Optical-Flow-and-Motion)
+Previous / 上一章: [06A. Optical Flow Interpolation](Optical-Flow-Interpolation)
 
 Next / 下一章: [08. Super Resolution and DLAA](Super-Resolution-and-DLAA)

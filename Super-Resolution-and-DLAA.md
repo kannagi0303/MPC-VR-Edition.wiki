@@ -120,6 +120,16 @@ The history comes from prior SR evaluations. Bidirectional optical flow is a mot
 
 歷史來自先前 SR 推論。雙向光流是一種運動驗證方法，本身不能證明 SR 神經模型使用未來影片畫格。Edition 其他部分的前瞻處理可提前準備輸入，屬於另一種機制。
 
+**Development build · 2026-12-22 / 開發版，尚未發布**
+
+Direct NGX SR uses pixel motion with scale (1, 1) and jitter (0, 0) for video without camera jitter. It reads standard depth from the [shared inverse depth](Temporal-Depth-Processing). SR keeps its own cut detector. Confirmed cut signals are combined so that a boundary resets history once. BackbufferFrameID follows the original group across generated pictures and replay.
+
+直接呼叫 NGX SR 時，運動向量以像素計，比例為 (1, 1)。影片沒有額外攝影機抖動取樣，Jitter 為 (0, 0)。SR 保留自己的切鏡偵測，合併已確認的訊號，同一切點只重置一次。原始畫格、同組生成畫格和重播沿用同組識別碼。
+
+When SR runs after MFG, the corrected B→A field locates samples in both inverse-depth images at the generated phase. Both snapshots must match the generation, dimensions, scene and original timestamps. The interval must be within 200 ms. Missing or incompatible data yields flat depth without waiting.
+
+只有先 MFG 再 SR 時，才需要為每張生成圖按時間比例回查 A、B 的原始逆深度。兩張快照須核對批次、尺寸、場景與確切時間戳，間隔限 200 毫秒內。資料不符就用平坦深度，避免額外等待。
+
 ## 8.6 Processing order and cost / 處理順序與成本
 
 Upscale first gives MFG a larger picture; MFG first can reduce generation resolution on supported native-size routes, but the resizer must process both original and generated pictures. For post-MFG SR, the original-frame source-tone route is not automatically applied to generated inputs. The normal route or fallback remains responsible when an optimization is ineligible.
